@@ -58,11 +58,24 @@ jobs:
             mkdir -p "$(dirname "$out")"
             python3 scripts/convert.py "$f" "$out"
           done
-          # Drop checked-in output whose .lean source was renamed or deleted:
-          # otherwise the orphan is still published, as a stale or blank page.
+          # Hand-authored chapters, like the Sets library-proof and tactic-mode
+          # supplements, have no .lean source at all -- the .md itself IS the
+          # page. Copy those into src/ too, so a forgotten manual `cp` can't
+          # leave one missing from the live site.
+          find FPCourse -name '*.md' | while read f; do
+            [ -f "${f%.md}.lean" ] && continue
+            out="src/$f"
+            mkdir -p "$(dirname "$out")"
+            cp "$f" "$out"
+          done
+          # Drop checked-in output whose .lean/.md source was renamed or
+          # deleted: otherwise the orphan is still published, as a stale or
+          # blank page. A source counts whether it is a .lean (converted
+          # above) or a hand-authored .md (copied above) at the same path.
           find src/FPCourse -name '*.md' | while read md; do
-            lean="${md#src/}"; lean="${lean%.md}.lean"
-            [ -f "$lean" ] || { echo "Pruning orphaned $md"; rm -f "$md"; }
+            src="${md#src/}"
+            lean="${src%.md}.lean"
+            [ -f "$lean" ] || [ -f "$src" ] || { echo "Pruning orphaned $md"; rm -f "$md"; }
           done
 
       # Normalize Markdown to NFC (handles any Unicode edge cases)
