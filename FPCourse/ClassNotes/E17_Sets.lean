@@ -221,6 +221,13 @@ quantified over elements.** When you prove something about sets, you are doing
 propositional logic with `∀` threading through.
 @@@ -/
 
+/-! @@@
+Every library citation from here through *Properties of sets* is collected,
+each with the proposition it proves and a from-scratch term-mode proof
+alongside a tactic-mode proof, in
+[`E17_Sets_LibraryProofs.md`](E17_Sets_LibraryProofs.md).
+@@@ -/
+
 -- Intersection is ∧:
 theorem mem_inter_iff (x : α) (s t : Set α) :
     x ∈ s ∩ t ↔ x ∈ s ∧ x ∈ t :=
