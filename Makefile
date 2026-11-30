@@ -22,11 +22,15 @@ MD_BUILD_FILES := $(patsubst %.md,src/%.md,$(HANDWRITTEN_MD))
 
 # Default target: convert all .lean files to .md, copy hand-authored .md
 # chapters alongside them, then build the book. Does NOT prune orphaned .md
-# files -- that is a separate, manual step (`make prune`), since it deletes
-# tracked files. The Pages deploy workflow (.github/workflows/*.yml) already
-# re-derives and drops orphans on its own for the live site, so a stale file
-# left here does not get published.
+# files under src/ -- that is a separate, manual step (`make prune`), since
+# it deletes tracked files.
+#
+# book/ itself IS the live site now: the Pages deploy workflow
+# (.github/workflows/*.yml) no longer builds anything, it just publishes
+# whatever book/ was last committed. So after running `all`, `git add book/`
+# and commit -- there is no CI step left to catch a forgotten rebuild.
 all: $(BUILD_FILES) $(MD_BUILD_FILES)
+	mdbook clean
 	mdbook build
 	@$(MAKE) --no-print-directory canvas
 
@@ -62,8 +66,14 @@ prune:
 	  if [ ! -f "$$lean" ] && [ ! -f "$$src" ]; then echo "Pruning orphaned $$md"; rm -f "$$md"; fi; \
 	done
 
-# Build the book (assumes convert has been run)
+# Build the book (assumes convert has been run). Cleans book/ first: mdBook
+# does not delete output files for chapters that no longer exist, and since
+# book/ is now committed and reused across builds (not a fresh checkout every
+# time, the way CI used to work), a removed or renamed chapter would
+# otherwise leave its old, unlinked HTML page committed and published
+# forever.
 build:
+	mdbook clean
 	mdbook build
 
 # Regenerate the Slack copy-paste page from the Slack text
