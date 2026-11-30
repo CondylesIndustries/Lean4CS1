@@ -12,6 +12,10 @@ pinned Mathlib (`v4.33.0`).
 
 ### `Set.mem_inter_iff`
 
+`s ∩ t`'s membership predicate is *defined* to be `fun x => s x ∧ t x`, so
+this `↔` already holds before any reasoning starts — proving it is just
+unfolding `∩`.
+
 ```lean
 x ∈ s ∩ t ↔ x ∈ s ∧ x ∈ t
 ```
@@ -28,12 +32,13 @@ Iff.rfl
 rfl
 ```
 
-Both sides are already the same proposition by the definition of `∩`, so
-there is nothing to split into directions — `rfl`/`Iff.rfl` close it outright.
-
 ---
 
 ### `Set.mem_union`
+
+`s ∪ t`'s membership predicate is *defined* to be `fun x => s x ∨ t x`, so
+— same as `∩` — there's nothing to split into directions; unfolding `∪`
+settles it outright.
 
 ```lean
 x ∈ s ∪ t ↔ x ∈ s ∨ x ∈ t
@@ -51,12 +56,13 @@ Iff.rfl
 rfl
 ```
 
-Same situation as `∩`: `∪`'s membership predicate is *defined* to be
-`fun x => s x ∨ t x`, so the `↔` is definitional.
-
 ---
 
 ### `Set.mem_compl_iff`
+
+`sᶜ`'s membership predicate is *defined* to be `fun x => ¬ s x` — the
+complement swaps membership for its negation by definition, not by any
+argument.
 
 ```lean
 x ∈ sᶜ ↔ ¬ x ∈ s
@@ -78,6 +84,10 @@ rfl
 
 ### `Set.mem_sdiff`
 
+`s \ t`'s membership predicate is *defined* to be `fun x => s x ∧ ¬ t x` —
+belonging to the difference just *is* belonging to `s` while failing to
+belong to `t`.
+
 ```lean
 x ∈ s \ t ↔ x ∈ s ∧ ¬ x ∈ t
 ```
@@ -98,20 +108,37 @@ rfl
 
 ### `Set.ssubset_iff_subset_ne`
 
+Unlike the four set-builder operations above, `⊂` is *not* definitional —
+`⊆` alone carries no `≠` — so both directions of this `↔` do real work,
+turning on antisymmetry of `⊆`: `s ⊆ t` together with `t ⊆ s` forces
+`s = t`.
+
 ```lean
 s ⊂ t ↔ s ⊆ t ∧ s ≠ t
 ```
-
-Unlike the four above, this one is *not* definitional — `⊆` alone carries
-no `≠` — so both directions do real work, turning on antisymmetry of `⊆`.
 
 **Term mode:**
 
 ```lean
 Iff.intro
-  (fun h => ⟨h.1, fun heq => h.2 (heq ▸ (fun _ hx => hx : s ⊆ s))⟩)
-  (fun ⟨hsub, hne⟩ => ⟨hsub, fun hts => hne (funext fun _ =>
-    propext (Iff.intro (fun hx => hsub hx) (fun hx => hts hx)))⟩)
+  -- h : s ⊂ t unfolds to h.1 : s ⊆ t and h.2 : ¬ (t ⊆ s). To get s ≠ t,
+  -- assume heq : s = t and derive False from h.2.
+  (fun h => ⟨h.1, fun heq =>
+    -- `heq ▸ e`, for `heq : a = b`, rewrites occurrences of `a` to `b` in
+    -- the *type* of `e`, choosing which occurrences by unifying against
+    -- the type the call site expects. Here `e := (fun _ hx => hx : s ⊆ s)`
+    -- and `h.2` expects a proof of `t ⊆ s`, so `heq ▸ e` rewrites only the
+    -- left `s` of `s ⊆ s` to `t`, producing exactly `t ⊆ s`.
+    h.2 (heq ▸ (fun _ hx => hx : s ⊆ s))⟩)
+  (fun ⟨hsub, hne⟩ => ⟨hsub, fun hts => hne (
+    -- funext : (∀ x, f x = g x) → f = g. Sets are functions to Prop, so
+    -- this is the only way to produce the equality `s = t` the outer `hne`
+    -- needs, from an argument that holds pointwise, at each `x`.
+    funext fun _ =>
+      -- propext : (P ↔ Q) → P = Q. At this `x`, `hsub`/`hts` give both
+      -- directions of `x ∈ s ↔ x ∈ t`; propext turns that `↔` into the
+      -- `Prop` equality `funext` needs at this one point.
+      propext (Iff.intro (fun hx => hsub hx) (fun hx => hts hx)))⟩)
 ```
 
 **Tactic mode:**
@@ -129,6 +156,11 @@ constructor
 ---
 
 ### `Set.ext_iff`
+
+Set equality is literal function equality (`s = t` as functions
+`α → Prop`), which is almost never how you *establish* an equality in
+practice. This lemma gives the usable, pointwise reformulation: two sets
+are equal iff they agree, element by element, on membership.
 
 ```lean
 s = t ↔ ∀ x, x ∈ s ↔ x ∈ t
@@ -155,6 +187,10 @@ constructor
 
 ### `Set.mem_prod`
 
+`s ×ˢ t`'s membership predicate acts on a *pair* `p : α × β`, defined
+componentwise: `p` belongs iff its first component belongs to `s` and its
+second belongs to `t`. Still just unfolding a definition.
+
 ```lean
 p ∈ s ×ˢ t ↔ p.1 ∈ s ∧ p.2 ∈ t
 ```
@@ -175,6 +211,10 @@ rfl
 
 ### `Set.mem_powerset_iff`
 
+`𝒫 s`'s elements are themselves sets: `x : Set α` belongs to the powerset
+of `s` iff `x ⊆ s`, by definition — the powerset operation doesn't add
+anything beyond restating `⊆` as a membership predicate on sets.
+
 ```lean
 x ∈ 𝒫 s ↔ x ⊆ s
 ```
@@ -194,6 +234,10 @@ rfl
 ---
 
 ### `Set.inter_comm`
+
+`∩` commutes because `∧` does: swapping `s` and `t` inside the membership
+predicate is just swapping the two sides of an `∧`, pointwise, at every
+`x`.
 
 ```lean
 s ∩ t = t ∩ s
@@ -222,6 +266,9 @@ reduces a set equality to an `↔` of memberships at an arbitrary `x`.
 ---
 
 ### `Set.union_comm`
+
+`∪` commutes because `∨` does: swapping `s` and `t` swaps the two
+disjuncts of `s x ∨ t x`, pointwise, at every `x`.
 
 ```lean
 s ∪ t = t ∪ s
@@ -253,6 +300,10 @@ constructor
 ---
 
 ### `Set.inter_union_distrib_left`
+
+This is the `∧`-over-`∨` distributive law, lifted pointwise to sets:
+`r x ∧ (s x ∨ t x) ↔ (r x ∧ s x) ∨ (r x ∧ t x)`, read off a membership
+predicate at a time.
 
 ```lean
 r ∩ (s ∪ t) = (r ∩ s) ∪ (r ∩ t)
@@ -290,6 +341,9 @@ constructor
 
 ### `Set.compl_union`
 
+This is De Morgan's law, `¬(P ∨ Q) ↔ ¬P ∧ ¬Q`, lifted pointwise to sets:
+being outside a union means being outside both sets at once.
+
 ```lean
 (s ∪ t)ᶜ = sᶜ ∩ tᶜ
 ```
@@ -321,6 +375,10 @@ constructor
 ---
 
 ### `Set.Subset.trans`
+
+`⊆` is transitive because `→` composes: unfold both subset hypotheses to
+`∀ x, x ∈ s → x ∈ t` and `∀ x, x ∈ t → x ∈ u`, then chain the two
+implications at each `x`.
 
 ```lean
 s ⊆ t → t ⊆ u → s ⊆ u
