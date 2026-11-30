@@ -1,12 +1,16 @@
-# E17 Sets — Library Proof Supplement
+```lean
+import Mathlib.Order.BooleanAlgebra.Set
+```
+
+# Sets: Library Proof Supplement
 
 From "Intersection is `∧`" onward, `E17_Sets.lean` cites a Mathlib lemma
 after each "from scratch" proof, under the comment `-- Lean's library has
 the same fact ready-made:`. This supplement collects those citations, in
 the order they appear, and for each gives the proposition it proves and a
 from-scratch proof of that same proposition twice — first as a term, then
-as a tactic script. Every proof below type-checks against the project's
-pinned Mathlib (`v4.33.0`).
+as a tactic script. Every proof below is checked by the Lean compiler, the
+same as every other page in this book.
 
 ---
 
@@ -21,15 +25,15 @@ x ∈ s ∩ t ↔ x ∈ s ∧ x ∈ t
 ```
 
 **Term mode:**
-
 ```lean
-Iff.rfl
+example (x : α) (s t : Set α) : x ∈ s ∩ t ↔ x ∈ s ∧ x ∈ t :=
+  Iff.rfl
 ```
 
 **Tactic mode:**
-
 ```lean
-rfl
+example (x : α) (s t : Set α) : x ∈ s ∩ t ↔ x ∈ s ∧ x ∈ t := by
+  rfl  -- ∩'s membership predicate unfolds to ∧ by definition, so both sides already match
 ```
 
 ---
@@ -45,15 +49,15 @@ x ∈ s ∪ t ↔ x ∈ s ∨ x ∈ t
 ```
 
 **Term mode:**
-
 ```lean
-Iff.rfl
+example (x : α) (s t : Set α) : x ∈ s ∪ t ↔ x ∈ s ∨ x ∈ t :=
+  Iff.rfl
 ```
 
 **Tactic mode:**
-
 ```lean
-rfl
+example (x : α) (s t : Set α) : x ∈ s ∪ t ↔ x ∈ s ∨ x ∈ t := by
+  rfl  -- ∪'s membership predicate unfolds to ∨ by definition, so both sides already match
 ```
 
 ---
@@ -69,15 +73,15 @@ x ∈ sᶜ ↔ ¬ x ∈ s
 ```
 
 **Term mode:**
-
 ```lean
-Iff.rfl
+example (x : α) (s : Set α) : x ∈ sᶜ ↔ ¬ x ∈ s :=
+  Iff.rfl
 ```
 
 **Tactic mode:**
-
 ```lean
-rfl
+example (x : α) (s : Set α) : x ∈ sᶜ ↔ ¬ x ∈ s := by
+  rfl  -- ᶜ's membership predicate unfolds to ¬ by definition, so both sides already match
 ```
 
 ---
@@ -93,15 +97,15 @@ x ∈ s \ t ↔ x ∈ s ∧ ¬ x ∈ t
 ```
 
 **Term mode:**
-
 ```lean
-Iff.rfl
+example (x : α) (s t : Set α) : x ∈ s \ t ↔ x ∈ s ∧ ¬ x ∈ t :=
+  Iff.rfl
 ```
 
 **Tactic mode:**
-
 ```lean
-rfl
+example (x : α) (s t : Set α) : x ∈ s \ t ↔ x ∈ s ∧ ¬ x ∈ t := by
+  rfl  -- \'s membership predicate unfolds to ∧ ¬ by definition, so both sides already match
 ```
 
 ---
@@ -118,39 +122,39 @@ s ⊂ t ↔ s ⊆ t ∧ s ≠ t
 ```
 
 **Term mode:**
-
 ```lean
-Iff.intro
-  -- h : s ⊂ t unfolds to h.1 : s ⊆ t and h.2 : ¬ (t ⊆ s). To get s ≠ t,
-  -- assume heq : s = t and derive False from h.2.
-  (fun h => ⟨h.1, fun heq =>
-    -- `heq ▸ e`, for `heq : a = b`, rewrites occurrences of `a` to `b` in
-    -- the *type* of `e`, choosing which occurrences by unifying against
-    -- the type the call site expects. Here `e := (fun _ hx => hx : s ⊆ s)`
-    -- and `h.2` expects a proof of `t ⊆ s`, so `heq ▸ e` rewrites only the
-    -- left `s` of `s ⊆ s` to `t`, producing exactly `t ⊆ s`.
-    h.2 (heq ▸ (fun _ hx => hx : s ⊆ s))⟩)
-  (fun ⟨hsub, hne⟩ => ⟨hsub, fun hts => hne (
-    -- funext : (∀ x, f x = g x) → f = g. Sets are functions to Prop, so
-    -- this is the only way to produce the equality `s = t` the outer `hne`
-    -- needs, from an argument that holds pointwise, at each `x`.
-    funext fun _ =>
-      -- propext : (P ↔ Q) → P = Q. At this `x`, `hsub`/`hts` give both
-      -- directions of `x ∈ s ↔ x ∈ t`; propext turns that `↔` into the
-      -- `Prop` equality `funext` needs at this one point.
-      propext (Iff.intro (fun hx => hsub hx) (fun hx => hts hx)))⟩)
+example (s t : Set α) : s ⊂ t ↔ s ⊆ t ∧ s ≠ t :=
+  Iff.intro
+    -- h : s ⊂ t unfolds to h.1 : s ⊆ t and h.2 : ¬ (t ⊆ s). To get s ≠ t,
+    -- assume heq : s = t and derive False from h.2.
+    (fun h => ⟨h.1, fun heq =>
+      -- `heq ▸ e`, for `heq : a = b`, rewrites occurrences of `a` to `b` in
+      -- the *type* of `e`, choosing which occurrences by unifying against
+      -- the type the call site expects. Here `e := (fun _ hx => hx : s ⊆ s)`
+      -- and `h.2` expects a proof of `t ⊆ s`, so `heq ▸ e` rewrites only the
+      -- left `s` of `s ⊆ s` to `t`, producing exactly `t ⊆ s`.
+      h.2 (heq ▸ (fun _ hx => hx : s ⊆ s))⟩)
+    (fun ⟨hsub, hne⟩ => ⟨hsub, fun hts => hne (
+      -- funext : (∀ x, f x = g x) → f = g. Sets are functions to Prop, so
+      -- this is the only way to produce the equality `s = t` the outer `hne`
+      -- needs, from an argument that holds pointwise, at each `x`.
+      funext fun _ =>
+        -- propext : (P ↔ Q) → P = Q. At this `x`, `hsub`/`hts` give both
+        -- directions of `x ∈ s ↔ x ∈ t`; propext turns that `↔` into the
+        -- `Prop` equality `funext` needs at this one point.
+        propext (Iff.intro (fun hx => hsub hx) (fun hx => hts hx)))⟩)
 ```
 
 **Tactic mode:**
-
 ```lean
-constructor
-· intro h
-  refine ⟨h.1, fun heq => h.2 ?_⟩
-  rw [heq]
-· intro ⟨hsub, hne⟩
-  refine ⟨hsub, fun hts => hne ?_⟩
-  apply Set.Subset.antisymm hsub hts
+example (s t : Set α) : s ⊂ t ↔ s ⊆ t ∧ s ≠ t := by
+  constructor                                 -- split the ↔ into its two directions
+  · intro h                                   -- forward: assume h : s ⊂ t
+    refine ⟨h.1, fun heq => h.2 ?_⟩            -- h.1 gives s ⊆ t directly; for s ≠ t, assume heq : s = t and leave a goal of t ⊆ s
+    rw [heq]                                  -- rewrite the goal t ⊆ s to t ⊆ t using heq, closed automatically since ⊆ is reflexive
+  · intro ⟨hsub, hne⟩                         -- backward: assume hsub : s ⊆ t and hne : s ≠ t
+    refine ⟨hsub, fun hts => hne ?_⟩          -- hsub gives s ⊆ t directly; for ¬(t ⊆ s), assume hts : t ⊆ s and leave a goal of s = t
+    apply Set.Subset.antisymm hsub hts        -- s ⊆ t and t ⊆ s together force s = t, by antisymmetry of ⊆
 ```
 
 ---
@@ -167,20 +171,20 @@ s = t ↔ ∀ x, x ∈ s ↔ x ∈ t
 ```
 
 **Term mode:**
-
 ```lean
-Iff.intro (fun h _x => h ▸ Iff.rfl) (fun h => funext fun x => propext (h x))
+example (s t : Set α) : s = t ↔ ∀ x, x ∈ s ↔ x ∈ t :=
+  Iff.intro (fun h _x => h ▸ Iff.rfl) (fun h => funext fun x => propext (h x))
 ```
 
 **Tactic mode:**
-
 ```lean
-constructor
-· intro h x
-  rw [h]
-· intro h
-  ext x
-  exact h x
+example (s t : Set α) : s = t ↔ ∀ x, x ∈ s ↔ x ∈ t := by
+  constructor               -- split the ↔ into its two directions
+  · intro h x                -- forward: assume h : s = t and an arbitrary x
+    rw [h]                   -- rewrite x ∈ s to x ∈ t using h, leaving x ∈ t ↔ x ∈ t, closed by Iff.rfl
+  · intro h                  -- backward: assume h : ∀ x, x ∈ s ↔ x ∈ t
+    ext x                    -- reduce the goal s = t to x ∈ s ↔ x ∈ t, for an arbitrary x
+    exact h x                -- h applied at this x is exactly that goal
 ```
 
 ---
@@ -196,15 +200,15 @@ p ∈ s ×ˢ t ↔ p.1 ∈ s ∧ p.2 ∈ t
 ```
 
 **Term mode:**
-
 ```lean
-Iff.rfl
+example (s : Set α) (t : Set β) (p : α × β) : p ∈ s ×ˢ t ↔ p.1 ∈ s ∧ p.2 ∈ t :=
+  Iff.rfl
 ```
 
 **Tactic mode:**
-
 ```lean
-rfl
+example (s : Set α) (t : Set β) (p : α × β) : p ∈ s ×ˢ t ↔ p.1 ∈ s ∧ p.2 ∈ t := by
+  rfl  -- ×ˢ's membership predicate unfolds to ∧ on the two components, by definition
 ```
 
 ---
@@ -220,15 +224,15 @@ x ∈ 𝒫 s ↔ x ⊆ s
 ```
 
 **Term mode:**
-
 ```lean
-Iff.rfl
+example (s x : Set α) : x ∈ 𝒫 s ↔ x ⊆ s :=
+  Iff.rfl
 ```
 
 **Tactic mode:**
-
 ```lean
-rfl
+example (s x : Set α) : x ∈ 𝒫 s ↔ x ⊆ s := by
+  rfl  -- 𝒫's membership predicate unfolds to ⊆ by definition, so both sides already match
 ```
 
 ---
@@ -244,20 +248,20 @@ s ∩ t = t ∩ s
 ```
 
 **Term mode:**
-
 ```lean
-funext fun _ => propext ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
+example (s t : Set α) : s ∩ t = t ∩ s :=
+  funext fun _ => propext ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
 ```
 
 **Tactic mode:**
-
 ```lean
-ext x
-constructor
-· intro h
-  exact ⟨h.2, h.1⟩
-· intro h
-  exact ⟨h.2, h.1⟩
+example (s t : Set α) : s ∩ t = t ∩ s := by
+  ext x                      -- reduce s ∩ t = t ∩ s to x ∈ s ∩ t ↔ x ∈ t ∩ s, for an arbitrary x
+  constructor                -- split that ↔ into its two directions
+  · intro h                   -- forward: h : x ∈ s ∩ t, i.e. h : x ∈ s ∧ x ∈ t
+    exact ⟨h.2, h.1⟩           -- swap the two conjuncts to get x ∈ t ∧ x ∈ s
+  · intro h                   -- backward: h : x ∈ t ∩ s, i.e. h : x ∈ t ∧ x ∈ s
+    exact ⟨h.2, h.1⟩           -- swap back to get x ∈ s ∧ x ∈ t
 ```
 
 `ext x` is the tactic counterpart of `funext` + `propext` together: it
@@ -275,26 +279,26 @@ s ∪ t = t ∪ s
 ```
 
 **Term mode:**
-
 ```lean
-funext fun _ => propext (Iff.intro
-  (fun h => match h with | Or.inl a => Or.inr a | Or.inr b => Or.inl b)
-  (fun h => match h with | Or.inl a => Or.inr a | Or.inr b => Or.inl b))
+example (s t : Set α) : s ∪ t = t ∪ s :=
+  funext fun _ => propext (Iff.intro
+    (fun h => match h with | Or.inl a => Or.inr a | Or.inr b => Or.inl b)
+    (fun h => match h with | Or.inl a => Or.inr a | Or.inr b => Or.inl b))
 ```
 
 **Tactic mode:**
-
 ```lean
-ext x
-constructor
-· intro h
-  rcases h with a | b
-  · exact Or.inr a
-  · exact Or.inl b
-· intro h
-  rcases h with a | b
-  · exact Or.inr a
-  · exact Or.inl b
+example (s t : Set α) : s ∪ t = t ∪ s := by
+  ext x                      -- reduce s ∪ t = t ∪ s to x ∈ s ∪ t ↔ x ∈ t ∪ s, for an arbitrary x
+  constructor                -- split that ↔ into its two directions
+  · intro h                   -- forward: h : x ∈ s ∪ t, i.e. h : x ∈ s ∨ x ∈ t
+    rcases h with a | b        -- case on which disjunct holds: a : x ∈ s, or b : x ∈ t
+    · exact Or.inr a            -- a : x ∈ s proves the right disjunct of the goal x ∈ t ∨ x ∈ s
+    · exact Or.inl b            -- b : x ∈ t proves the left disjunct of the goal x ∈ t ∨ x ∈ s
+  · intro h                   -- backward: h : x ∈ t ∪ s, i.e. h : x ∈ t ∨ x ∈ s
+    rcases h with a | b        -- case on which disjunct holds: a : x ∈ t, or b : x ∈ s
+    · exact Or.inr a            -- a : x ∈ t proves the right disjunct of the goal x ∈ s ∨ x ∈ t
+    · exact Or.inl b            -- b : x ∈ s proves the left disjunct of the goal x ∈ s ∨ x ∈ t
 ```
 
 ---
@@ -310,31 +314,31 @@ r ∩ (s ∪ t) = (r ∩ s) ∪ (r ∩ t)
 ```
 
 **Term mode:**
-
 ```lean
-funext fun _ => propext
-  (Iff.intro
-    (fun ⟨hr, hst⟩ => match hst with
-      | Or.inl hs => Or.inl ⟨hr, hs⟩
-      | Or.inr ht => Or.inr ⟨hr, ht⟩)
-    (fun h => match h with
-      | Or.inl ⟨hr, hs⟩ => ⟨hr, Or.inl hs⟩
-      | Or.inr ⟨hr, ht⟩ => ⟨hr, Or.inr ht⟩))
+example (r s t : Set α) : r ∩ (s ∪ t) = (r ∩ s) ∪ (r ∩ t) :=
+  funext fun _ => propext
+    (Iff.intro
+      (fun ⟨hr, hst⟩ => match hst with
+        | Or.inl hs => Or.inl ⟨hr, hs⟩
+        | Or.inr ht => Or.inr ⟨hr, ht⟩)
+      (fun h => match h with
+        | Or.inl ⟨hr, hs⟩ => ⟨hr, Or.inl hs⟩
+        | Or.inr ⟨hr, ht⟩ => ⟨hr, Or.inr ht⟩))
 ```
 
 **Tactic mode:**
-
 ```lean
-ext x
-constructor
-· intro ⟨hr, hst⟩
-  rcases hst with hs | ht
-  · exact Or.inl ⟨hr, hs⟩
-  · exact Or.inr ⟨hr, ht⟩
-· intro h
-  rcases h with ⟨hr, hs⟩ | ⟨hr, ht⟩
-  · exact ⟨hr, Or.inl hs⟩
-  · exact ⟨hr, Or.inr ht⟩
+example (r s t : Set α) : r ∩ (s ∪ t) = (r ∩ s) ∪ (r ∩ t) := by
+  ext x                               -- reduce the set equality to x ∈ r ∩ (s ∪ t) ↔ x ∈ (r ∩ s) ∪ (r ∩ t)
+  constructor                         -- split that ↔ into its two directions
+  · intro ⟨hr, hst⟩                    -- forward: destructure x ∈ r ∩ (s ∪ t) into hr : x ∈ r and hst : x ∈ s ∨ x ∈ t
+    rcases hst with hs | ht             -- case on which side of hst holds
+    · exact Or.inl ⟨hr, hs⟩              -- hr, hs give x ∈ r ∩ s, the left disjunct of the goal
+    · exact Or.inr ⟨hr, ht⟩              -- hr, ht give x ∈ r ∩ t, the right disjunct of the goal
+  · intro h                           -- backward: h : x ∈ (r ∩ s) ∪ (r ∩ t)
+    rcases h with ⟨hr, hs⟩ | ⟨hr, ht⟩    -- case on which disjunct holds, destructuring its ∧ immediately
+    · exact ⟨hr, Or.inl hs⟩              -- hr : x ∈ r, and hs gives the left disjunct of s ∪ t
+    · exact ⟨hr, Or.inr ht⟩              -- hr : x ∈ r, and ht gives the right disjunct of s ∪ t
 ```
 
 ---
@@ -349,27 +353,27 @@ being outside a union means being outside both sets at once.
 ```
 
 **Term mode:**
-
 ```lean
-funext fun _ => propext
-  (Iff.intro
-    (fun h => ⟨fun hs => h (Or.inl hs), fun ht => h (Or.inr ht)⟩)
-    (fun h hst => match hst with
-      | Or.inl hs => h.1 hs
-      | Or.inr ht => h.2 ht))
+example (s t : Set α) : (s ∪ t)ᶜ = sᶜ ∩ tᶜ :=
+  funext fun _ => propext
+    (Iff.intro
+      (fun h => ⟨fun hs => h (Or.inl hs), fun ht => h (Or.inr ht)⟩)
+      (fun h hst => match hst with
+        | Or.inl hs => h.1 hs
+        | Or.inr ht => h.2 ht))
 ```
 
 **Tactic mode:**
-
 ```lean
-ext x
-constructor
-· intro h
-  exact ⟨fun hs => h (Or.inl hs), fun ht => h (Or.inr ht)⟩
-· intro h hst
-  rcases hst with hs | ht
-  · exact h.1 hs
-  · exact h.2 ht
+example (s t : Set α) : (s ∪ t)ᶜ = sᶜ ∩ tᶜ := by
+  ext x                       -- reduce the set equality to x ∈ (s ∪ t)ᶜ ↔ x ∈ sᶜ ∩ tᶜ
+  constructor                 -- split that ↔ into its two directions
+  · intro h                    -- forward: h : x ∈ (s ∪ t)ᶜ, i.e. h : ¬(x ∈ s ∨ x ∈ t)
+    exact ⟨fun hs => h (Or.inl hs), fun ht => h (Or.inr ht)⟩  -- x ∉ s: feed a would-be hs through Or.inl into h; x ∉ t: likewise via Or.inr
+  · intro h hst                -- backward: h : x ∈ sᶜ ∩ tᶜ (i.e. ¬x∈s ∧ ¬x∈t), hst : x ∈ s ∨ x ∈ t; goal is False
+    rcases hst with hs | ht      -- case on which disjunct of hst holds
+    · exact h.1 hs                -- h.1 : x ∉ s contradicts hs : x ∈ s
+    · exact h.2 ht                -- h.2 : x ∉ t contradicts ht : x ∈ t
 ```
 
 ---
@@ -385,14 +389,18 @@ s ⊆ t → t ⊆ u → s ⊆ u
 ```
 
 **Term mode:**
-
 ```lean
-fun h1 h2 _x hx => h2 (h1 hx)
+example (s t u : Set α) : s ⊆ t → t ⊆ u → s ⊆ u :=
+  fun h1 h2 _x hx => h2 (h1 hx)
 ```
 
 **Tactic mode:**
-
 ```lean
-intro h1 h2 x hx
-exact h2 (h1 hx)
+example (s t u : Set α) : s ⊆ t → t ⊆ u → s ⊆ u := by
+  intro h1 h2 x hx     -- assume h1 : s ⊆ t, h2 : t ⊆ u, an arbitrary x, and hx : x ∈ s
+  exact h2 (h1 hx)     -- h1 hx : x ∈ t, then h2 applied to that gives x ∈ u
 ```
+
+
+<div class="issue-box">📝 <a href="https://github.com/kevinsullivan/Lean4CS1/issues/new">Report an issue</a> with this section</div>
+
