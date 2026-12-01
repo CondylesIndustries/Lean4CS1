@@ -52,7 +52,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0a223164.js";
+            window.path_to_searchindex_js = "searchindex-2ca9c30f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-17a981eb.js"></script>
@@ -341,7 +341,7 @@
 <div><a class="cover-cta" href="#greetingss">Boot!</a></div>
 
     
-<div class="cover-status">Semper crescens · Commit <span class="cover-commit">aad2cf7</span></div>
+<div class="cover-status">Semper crescens · Commit <span class="cover-commit">a3b51cf</span></div>
 
   </div>
 
@@ -9361,10 +9361,15 @@ predicate. That is the reduction the rest of this chapter relies on.</p>
 <p>The brace notation <code>{1, 2, 3}</code> is built from two more primitive set operations,
 <code>insert</code> and the singleton <code>{·}</code> — <code>{1, 2, 3} = insert 1 (insert 2 {3})</code>. Both are
 still just membership predicates:</p>
-<p>The first proof below is <code>Iff.rfl</code>: the proof that <em>any</em> proposition implies
-itself, usable here only because <code>x ∈ insert a s</code> and <code>x = a ∨ x ∈ s</code> are the
-same proposition already — <code>insert a s</code>’s membership predicate is <em>defined</em>
-to be <code>fun x =&gt; x = a ∨ s x</code>, so there’s nothing to prove, just unfold.</p>
+<dl>
+<dt id="recall-iffintro--a--b--b--a--a--b-builds-an--from-two-implications-one-each-way-and-mpmpr-take-one-back-apart-iffrfl"><a class="header" href="#recall-iffintro--a--b--b--a--a--b-builds-an--from-two-implications-one-each-way-and-mpmpr-take-one-back-apart-iffrfl">Recall <code>Iff.intro : (a → b) → (b → a) → (a ↔ b)</code> builds an <code>↔</code> from two
+implications, one each way, and <code>.mp</code>/<code>.mpr</code> take one back apart. `Iff.rfl</a></dt>
+<dd>a ↔ a<code>is the reflexive case — both directions are just the identity function,</code>Iff.intro (fun h =&gt; h) (fun h =&gt; h)<code>— so it proves *any* proposition equivalent to itself, the</code>↔<code>counterpart of plain</code>rfl<code>for</code>=`.</dd>
+</dl>
+<p>The first proof below is <code>Iff.rfl</code>, usable here only because <code>x ∈ insert a s</code>
+and <code>x = a ∨ x ∈ s</code> are the same proposition already — <code>insert a s</code>’s
+membership predicate is <em>defined</em> to be <code>fun x =&gt; x = a ∨ s x</code>, so there’s
+nothing to prove, just unfold.</p>
 <pre><code class="language-lean">-- insert a s : Set α  (= fun x =&gt; x = a ∨ s x) -- adds a to s
 theorem mem_insert_iff (x a : α) (s : Set α) :
     x ∈ insert a s ↔ x = a ∨ x ∈ s :=

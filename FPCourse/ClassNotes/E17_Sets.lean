@@ -90,10 +90,16 @@ The brace notation `{1, 2, 3}` is built from two more primitive set operations,
 `insert` and the singleton `{·}` — `{1, 2, 3} = insert 1 (insert 2 {3})`. Both are
 still just membership predicates:
 
-The first proof below is `Iff.rfl`: the proof that *any* proposition implies
-itself, usable here only because `x ∈ insert a s` and `x = a ∨ x ∈ s` are the
-same proposition already — `insert a s`'s membership predicate is *defined*
-to be `fun x => x = a ∨ s x`, so there's nothing to prove, just unfold.
+Recall `Iff.intro : (a → b) → (b → a) → (a ↔ b)` builds an `↔` from two
+implications, one each way, and `.mp`/`.mpr` take one back apart. `Iff.rfl
+: a ↔ a` is the reflexive case — both directions are just the identity
+function, `Iff.intro (fun h => h) (fun h => h)` — so it proves *any*
+proposition equivalent to itself, the `↔` counterpart of plain `rfl` for `=`.
+
+The first proof below is `Iff.rfl`, usable here only because `x ∈ insert a s`
+and `x = a ∨ x ∈ s` are the same proposition already — `insert a s`'s
+membership predicate is *defined* to be `fun x => x = a ∨ s x`, so there's
+nothing to prove, just unfold.
 @@@ -/
 
 -- insert a s : Set α  (= fun x => x = a ∨ s x) -- adds a to s
