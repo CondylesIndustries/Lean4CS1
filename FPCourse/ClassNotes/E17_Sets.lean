@@ -188,37 +188,48 @@ propositional connective — some *construct* a set from scratch (the first
 four rows, already met above), the rest *combine* sets that already exist.
 
 Two columns below trace that correspondence to different depths. *Logical
-meaning* unfolds only the operator named on the left, one level, by its own
-immediate definition — which may still mention another named set operator.
-*Fully unfolded* keeps substituting until no set notation is left at all:
-only `∧`, `∨`, `¬`, `→`, `↔`, `∀`, and bare membership tests like `s x`
-remain. Most rows reach that in a single step, so the two columns agree;
-`⊇`, `⊂`, `⊃`, and `𝒫` each name another operator first and need a second
-step to get there.
+meaning* unfolds only the operator named on the left, exactly one level, by
+its own immediate definition — which may still mention `∈` (membership
+itself is not yet unfolded) or another named set operator. *Fully unfolded*
+keeps substituting, including what `∈` itself means for a `Set` — namely
+`x ∈ s` **is** `s x`, applying the membership predicate — until no set
+notation is left at all: only `∧`, `∨`, `¬`, `→`, `↔`, `∀`, and bare
+predicate applications like `s x` remain.
+
+Because of that, the two columns agree only for `∅`, `Set.univ`, and `{a}`
+— the three rows whose own definition never mentions `∈` or another
+operator in the first place. Every other row needs at least one more step:
+`s ∩ t`'s own definition already reaches `x ∈ s ∧ x ∈ t`, but reaching
+`s x ∧ t x` means additionally unfolding what `∈` means.
 
 | Set operation | Logical meaning | Fully unfolded |
 |--------------|----------------|---------|
 | `∅` (empty set) | `False` | `False` |
 | `Set.univ` (universal set) | `True` | `True` |
-| `insert a s` (insert) | `x = a ∨ s x` | `x = a ∨ s x` |
+| `insert a s` (insert) | `x = a ∨ x ∈ s` | `x = a ∨ s x` |
 | `{a}` (singleton) | `x = a` | `x = a` |
-| `s ∩ t` (intersection) | `s x ∧ t x` | `s x ∧ t x` |
-| `s ∪ t` (union) | `s x ∨ t x` | `s x ∨ t x` |
-| `sᶜ` (complement) | `¬ s x` | `¬ s x` |
-| `s \ t` (difference) | `s x ∧ ¬ t x` | `s x ∧ ¬ t x` |
-| `s ⊆ t` (subset) | `∀ x, s x → t x` | `∀ x, s x → t x` |
+| `s ∩ t` (intersection) | `x ∈ s ∧ x ∈ t` | `s x ∧ t x` |
+| `s ∪ t` (union) | `x ∈ s ∨ x ∈ t` | `s x ∨ t x` |
+| `sᶜ` (complement) | `¬ (x ∈ s)` | `¬ s x` |
+| `s \ t` (difference) | `x ∈ s ∧ ¬ (x ∈ t)` | `s x ∧ ¬ t x` |
+| `s ⊆ t` (subset) | `∀ x, x ∈ s → x ∈ t` | `∀ x, s x → t x` |
 | `s ⊇ t` (superset) | `t ⊆ s` | `∀ x, t x → s x` |
 | `s ⊂ t` (strict subset) | `s ⊆ t ∧ ¬ (t ⊆ s)` | `(∀ x, s x → t x) ∧ ¬ (∀ x, t x → s x)` |
 | `s ⊃ t` (strict superset) | `t ⊂ s` | `(∀ x, t x → s x) ∧ ¬ (∀ x, s x → t x)` |
-| `s = t` (equality) | `∀ x, s x ↔ t x` | `∀ x, s x ↔ t x` |
-| `s ×ˢ t` (product) | `fun (a, b) => s a ∧ t b` | `fun (a, b) => s a ∧ t b` |
+| `s = t` (equality) | `∀ x, x ∈ s ↔ x ∈ t` | `∀ x, s x ↔ t x` |
+| `s ×ˢ t` (product) | `fun (a, b) => a ∈ s ∧ b ∈ t` | `fun (a, b) => s a ∧ t b` |
 | `𝒫 s` (powerset) | `fun x => x ⊆ s` | `fun x => ∀ a, x a → s a` |
 
-`s = t`'s row is the one exception: `=` does not unfold into `∧`/`∨`/`¬` the
-way the others do (it is not even a propositional connective), so `∀ x, s x
-↔ t x` is not a definitional unfolding — it is what the detailed walkthrough
-below proves `=` is *equivalent to*, using two new principles. Every other
-row's "fully unfolded" column really is just substitution, no proof required.
+Two rows don't fit that otherwise-mechanical pattern. `s ⊇ t` and `s ⊃ t`
+name *another operator* (`⊆`, or `⊂` itself) rather than `∈` at their own
+one-level step, so getting to the fully unfolded form takes an extra
+substitution beyond just unfolding `∈` — `⊆` itself has to be unfolded too.
+And `s = t`'s row is the one entry where neither column is a definitional
+unfolding at all: `=` does not unfold into `∧`/`∨`/`¬` the way the others
+do (it is not even a propositional connective). `∀ x, x ∈ s ↔ x ∈ t` is
+`Set.ext_iff`, and what the detailed walkthrough below proves `=` is
+*equivalent to*, using two new principles — not a substitution any `rfl`
+can see through.
 
 Read `s ⊆ t` aloud: "for every `x`, if `x` belongs to `s` then `x` belongs to `t`."
 `s ∩ t = s ∪ t` would mean that for every `x`, `x ∈ s ∧ x ∈ t` iff
