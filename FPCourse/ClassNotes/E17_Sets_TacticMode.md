@@ -427,15 +427,27 @@ division by computation, and checks that the result reduces to `true` by
 
 ### `norm_num`
 
-Mathlib's own comment on `Nat.decidablePrime` says as much directly: "If
-you need to prove that a particular number is prime, ... you should not
-use `by decide`, but rather `by norm_num`, which is much faster." `norm_num`
-normalizes concrete numerical goals — arithmetic, (in)equalities, and, via
-its primality extension, `Nat.Prime` — by building a small *certificate*
-rather than asking the kernel to case through every possibility the way
-`decide`'s instance does. For primality that certificate is a witness (a
-generator together with a chain of divisors of `p - 1`) whose size grows
-with the number of *digits* of `p`, not with `p` itself.
+`norm_num` evaluates and verifies concrete numerical goals: arithmetic,
+equalities, inequalities, divisibility — whatever reduces to a fact about
+actual numerals, in `ℕ`, `ℤ`, `ℚ`, `ℝ`, or elsewhere. It isn't limited to
+the goal as a whole, either: like `simp`, it rewrites any numeral subterm
+it finds, so it's as at home discharging a side-condition deep inside a
+larger proof as it is closing a standalone goal.
+
+```lean
+example : (2 : ℝ) ^ 10 = 1024 ∧ (7 : ℤ) ∣ 91 ∧ ¬ (6 : ℤ) ∣ 91 := by norm_num
+```
+
+Primality is one *specialized extension* among several `norm_num` ships
+with (others handle `gcd`, modular arithmetic, and more) — specialized
+because, unlike the arithmetic above, checking primality by evaluation
+would mean trying every candidate divisor. Mathlib's own comment on
+`Nat.decidablePrime` says so directly: "If you need to prove that a
+particular number is prime, ... you should not use `by decide`, but rather
+`by norm_num`, which is much faster." Instead of evaluating, `norm_num`'s
+primality extension builds a small *certificate* — a witness (a generator
+together with a chain of divisors of `p - 1`) whose size grows with the
+number of *digits* of `p`, not with `p` itself.
 
 ```lean
 example : Nat.Prime 99999989 := by norm_num

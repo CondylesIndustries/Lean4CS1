@@ -52,7 +52,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b7227aea.js";
+            window.path_to_searchindex_js = "searchindex-243ecbc5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-17a981eb.js"></script>
@@ -341,7 +341,7 @@
 <div><a class="cover-cta" href="#greetingss">Boot!</a></div>
 
     
-<div class="cover-status">Semper crescens · Commit <span class="cover-commit">80dd767</span></div>
+<div class="cover-status">Semper crescens · Commit <span class="cover-commit">908b919</span></div>
 
   </div>
 
@@ -10371,15 +10371,24 @@ then read on.</p>
 </blockquote>
 <hr>
 <h3 id="norm_num"><a class="header" href="#norm_num"><code>norm_num</code></a></h3>
-<p>Mathlib’s own comment on <code>Nat.decidablePrime</code> says as much directly: “If
-you need to prove that a particular number is prime, … you should not
-use <code>by decide</code>, but rather <code>by norm_num</code>, which is much faster.” <code>norm_num</code>
-normalizes concrete numerical goals — arithmetic, (in)equalities, and, via
-its primality extension, <code>Nat.Prime</code> — by building a small <em>certificate</em>
-rather than asking the kernel to case through every possibility the way
-<code>decide</code>’s instance does. For primality that certificate is a witness (a
-generator together with a chain of divisors of <code>p - 1</code>) whose size grows
-with the number of <em>digits</em> of <code>p</code>, not with <code>p</code> itself.</p>
+<p><code>norm_num</code> evaluates and verifies concrete numerical goals: arithmetic,
+equalities, inequalities, divisibility — whatever reduces to a fact about
+actual numerals, in <code>ℕ</code>, <code>ℤ</code>, <code>ℚ</code>, <code>ℝ</code>, or elsewhere. It isn’t limited to
+the goal as a whole, either: like <code>simp</code>, it rewrites any numeral subterm
+it finds, so it’s as at home discharging a side-condition deep inside a
+larger proof as it is closing a standalone goal.</p>
+<pre><code class="language-lean">example : (2 : ℝ) ^ 10 = 1024 ∧ (7 : ℤ) ∣ 91 ∧ ¬ (6 : ℤ) ∣ 91 := by norm_num
+</code></pre>
+<p>Primality is one <em>specialized extension</em> among several <code>norm_num</code> ships
+with (others handle <code>gcd</code>, modular arithmetic, and more) — specialized
+because, unlike the arithmetic above, checking primality by evaluation
+would mean trying every candidate divisor. Mathlib’s own comment on
+<code>Nat.decidablePrime</code> says so directly: “If you need to prove that a
+particular number is prime, … you should not use <code>by decide</code>, but rather
+<code>by norm_num</code>, which is much faster.” Instead of evaluating, <code>norm_num</code>’s
+primality extension builds a small <em>certificate</em> — a witness (a generator
+together with a chain of divisors of <code>p - 1</code>) whose size grows with the
+number of <em>digits</em> of <code>p</code>, not with <code>p</code> itself.</p>
 <pre><code class="language-lean">example : Nat.Prime 99999989 := by norm_num
 </code></pre>
 <p>That is a claim <code>by decide</code> could, in principle, also prove — primality is
