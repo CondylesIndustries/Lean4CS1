@@ -187,23 +187,38 @@ Because sets are membership predicates, every set operation corresponds to a
 propositional connective — some *construct* a set from scratch (the first
 four rows, already met above), the rest *combine* sets that already exist.
 
-| Set operation | Logical meaning | Notation |
+Two columns below trace that correspondence to different depths. *Logical
+meaning* unfolds only the operator named on the left, one level, by its own
+immediate definition — which may still mention another named set operator.
+*Fully unfolded* keeps substituting until no set notation is left at all:
+only `∧`, `∨`, `¬`, `→`, `↔`, `∀`, and bare membership tests like `s x`
+remain. Most rows reach that in a single step, so the two columns agree;
+`⊇`, `⊂`, `⊃`, and `𝒫` each name another operator first and need a second
+step to get there.
+
+| Set operation | Logical meaning | Fully unfolded |
 |--------------|----------------|---------|
-| `∅` (empty set) | `False` | `∅` |
-| `Set.univ` (universal set) | `True` | `Set.univ` |
-| `insert a s` (insert) | `x = a ∨ s x` | `insert` |
-| `{a}` (singleton) | `x = a` | `{a}` |
-| `s ∩ t` (intersection) | `s x ∧ t x` | `∩` |
-| `s ∪ t` (union) | `s x ∨ t x` | `∪` |
-| `sᶜ` (complement) | `¬ s x` | `ᶜ` |
-| `s \ t` (difference) | `s x ∧ ¬ t x` | `\` |
-| `s ⊆ t` (subset) | `∀ x, s x → t x` | `⊆` |
-| `s ⊇ t` (superset) | `∀ x, t x → s x`, i.e. `t ⊆ s` | `⊇` |
-| `s ⊂ t` (strict subset) | `(∀ x, s x → t x) ∧ s ≠ t` | `⊂` |
-| `s ⊃ t` (strict superset) | `(∀ x, t x → s x) ∧ s ≠ t` | `⊃` |
-| `s = t` (equality) | `∀ x, s x ↔ t x` | `=` |
-| `s ×ˢ t` (product) | `fun (a, b) => s a ∧ t b` | `×ˢ` |
-| `𝒫 s` (powerset) | `fun x => x ⊆ s` | `𝒫` |
+| `∅` (empty set) | `False` | `False` |
+| `Set.univ` (universal set) | `True` | `True` |
+| `insert a s` (insert) | `x = a ∨ s x` | `x = a ∨ s x` |
+| `{a}` (singleton) | `x = a` | `x = a` |
+| `s ∩ t` (intersection) | `s x ∧ t x` | `s x ∧ t x` |
+| `s ∪ t` (union) | `s x ∨ t x` | `s x ∨ t x` |
+| `sᶜ` (complement) | `¬ s x` | `¬ s x` |
+| `s \ t` (difference) | `s x ∧ ¬ t x` | `s x ∧ ¬ t x` |
+| `s ⊆ t` (subset) | `∀ x, s x → t x` | `∀ x, s x → t x` |
+| `s ⊇ t` (superset) | `t ⊆ s` | `∀ x, t x → s x` |
+| `s ⊂ t` (strict subset) | `s ⊆ t ∧ ¬ (t ⊆ s)` | `(∀ x, s x → t x) ∧ ¬ (∀ x, t x → s x)` |
+| `s ⊃ t` (strict superset) | `t ⊂ s` | `(∀ x, t x → s x) ∧ ¬ (∀ x, s x → t x)` |
+| `s = t` (equality) | `∀ x, s x ↔ t x` | `∀ x, s x ↔ t x` |
+| `s ×ˢ t` (product) | `fun (a, b) => s a ∧ t b` | `fun (a, b) => s a ∧ t b` |
+| `𝒫 s` (powerset) | `fun x => x ⊆ s` | `fun x => ∀ a, x a → s a` |
+
+`s = t`'s row is the one exception: `=` does not unfold into `∧`/`∨`/`¬` the
+way the others do (it is not even a propositional connective), so `∀ x, s x
+↔ t x` is not a definitional unfolding — it is what the detailed walkthrough
+below proves `=` is *equivalent to*, using two new principles. Every other
+row's "fully unfolded" column really is just substitution, no proof required.
 
 Read `s ⊆ t` aloud: "for every `x`, if `x` belongs to `s` then `x` belongs to `t`."
 `s ∩ t = s ∪ t` would mean that for every `x`, `x ∈ s ∧ x ∈ t` iff

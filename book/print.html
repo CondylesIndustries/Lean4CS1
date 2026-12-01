@@ -52,7 +52,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0a7225a5.js";
+            window.path_to_searchindex_js = "searchindex-86499d48.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-17a981eb.js"></script>
@@ -341,7 +341,7 @@
 <div><a class="cover-cta" href="#greetingss">Boot!</a></div>
 
     
-<div class="cover-status">Semper crescens · Commit <span class="cover-commit">85196aa</span></div>
+<div class="cover-status">Semper crescens · Commit <span class="cover-commit">b220d80</span></div>
 
   </div>
 
@@ -9442,30 +9442,42 @@ is in <code>∅</code> — then check.</p>
 <p>Because sets are membership predicates, every set operation corresponds to a
 propositional connective — some <em>construct</em> a set from scratch (the first
 four rows, already met above), the rest <em>combine</em> sets that already exist.</p>
+<p>Two columns below trace that correspondence to different depths. <em>Logical
+meaning</em> unfolds only the operator named on the left, one level, by its own
+immediate definition — which may still mention another named set operator.
+<em>Fully unfolded</em> keeps substituting until no set notation is left at all:
+only <code>∧</code>, <code>∨</code>, <code>¬</code>, <code>→</code>, <code>↔</code>, <code>∀</code>, and bare membership tests like <code>s x</code>
+remain. Most rows reach that in a single step, so the two columns agree;
+<code>⊇</code>, <code>⊂</code>, <code>⊃</code>, and <code>𝒫</code> each name another operator first and need a second
+step to get there.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Set operation</th><th>Logical meaning</th><th>Notation</th></tr>
+<tr><th>Set operation</th><th>Logical meaning</th><th>Fully unfolded</th></tr>
 </thead>
 <tbody>
-<tr><td><code>∅</code> (empty set)</td><td><code>False</code></td><td><code>∅</code></td></tr>
-<tr><td><code>Set.univ</code> (universal set)</td><td><code>True</code></td><td><code>Set.univ</code></td></tr>
-<tr><td><code>insert a s</code> (insert)</td><td><code>x = a ∨ s x</code></td><td><code>insert</code></td></tr>
-<tr><td><code>{a}</code> (singleton)</td><td><code>x = a</code></td><td><code>{a}</code></td></tr>
-<tr><td><code>s ∩ t</code> (intersection)</td><td><code>s x ∧ t x</code></td><td><code>∩</code></td></tr>
-<tr><td><code>s ∪ t</code> (union)</td><td><code>s x ∨ t x</code></td><td><code>∪</code></td></tr>
-<tr><td><code>sᶜ</code> (complement)</td><td><code>¬ s x</code></td><td><code>ᶜ</code></td></tr>
-<tr><td><code>s \ t</code> (difference)</td><td><code>s x ∧ ¬ t x</code></td><td><code>\</code></td></tr>
-<tr><td><code>s ⊆ t</code> (subset)</td><td><code>∀ x, s x → t x</code></td><td><code>⊆</code></td></tr>
-<tr><td><code>s ⊇ t</code> (superset)</td><td><code>∀ x, t x → s x</code>, i.e. <code>t ⊆ s</code></td><td><code>⊇</code></td></tr>
-<tr><td><code>s ⊂ t</code> (strict subset)</td><td><code>(∀ x, s x → t x) ∧ s ≠ t</code></td><td><code>⊂</code></td></tr>
-<tr><td><code>s ⊃ t</code> (strict superset)</td><td><code>(∀ x, t x → s x) ∧ s ≠ t</code></td><td><code>⊃</code></td></tr>
-<tr><td><code>s = t</code> (equality)</td><td><code>∀ x, s x ↔ t x</code></td><td><code>=</code></td></tr>
-<tr><td><code>s ×ˢ t</code> (product)</td><td><code>fun (a, b) =&gt; s a ∧ t b</code></td><td><code>×ˢ</code></td></tr>
-<tr><td><code>𝒫 s</code> (powerset)</td><td><code>fun x =&gt; x ⊆ s</code></td><td><code>𝒫</code></td></tr>
+<tr><td><code>∅</code> (empty set)</td><td><code>False</code></td><td><code>False</code></td></tr>
+<tr><td><code>Set.univ</code> (universal set)</td><td><code>True</code></td><td><code>True</code></td></tr>
+<tr><td><code>insert a s</code> (insert)</td><td><code>x = a ∨ s x</code></td><td><code>x = a ∨ s x</code></td></tr>
+<tr><td><code>{a}</code> (singleton)</td><td><code>x = a</code></td><td><code>x = a</code></td></tr>
+<tr><td><code>s ∩ t</code> (intersection)</td><td><code>s x ∧ t x</code></td><td><code>s x ∧ t x</code></td></tr>
+<tr><td><code>s ∪ t</code> (union)</td><td><code>s x ∨ t x</code></td><td><code>s x ∨ t x</code></td></tr>
+<tr><td><code>sᶜ</code> (complement)</td><td><code>¬ s x</code></td><td><code>¬ s x</code></td></tr>
+<tr><td><code>s \ t</code> (difference)</td><td><code>s x ∧ ¬ t x</code></td><td><code>s x ∧ ¬ t x</code></td></tr>
+<tr><td><code>s ⊆ t</code> (subset)</td><td><code>∀ x, s x → t x</code></td><td><code>∀ x, s x → t x</code></td></tr>
+<tr><td><code>s ⊇ t</code> (superset)</td><td><code>t ⊆ s</code></td><td><code>∀ x, t x → s x</code></td></tr>
+<tr><td><code>s ⊂ t</code> (strict subset)</td><td><code>s ⊆ t ∧ ¬ (t ⊆ s)</code></td><td><code>(∀ x, s x → t x) ∧ ¬ (∀ x, t x → s x)</code></td></tr>
+<tr><td><code>s ⊃ t</code> (strict superset)</td><td><code>t ⊂ s</code></td><td><code>(∀ x, t x → s x) ∧ ¬ (∀ x, s x → t x)</code></td></tr>
+<tr><td><code>s = t</code> (equality)</td><td><code>∀ x, s x ↔ t x</code></td><td><code>∀ x, s x ↔ t x</code></td></tr>
+<tr><td><code>s ×ˢ t</code> (product)</td><td><code>fun (a, b) =&gt; s a ∧ t b</code></td><td><code>fun (a, b) =&gt; s a ∧ t b</code></td></tr>
+<tr><td><code>𝒫 s</code> (powerset)</td><td><code>fun x =&gt; x ⊆ s</code></td><td><code>fun x =&gt; ∀ a, x a → s a</code></td></tr>
 </tbody>
 </table>
 </div>
+<p><code>s = t</code>’s row is the one exception: <code>=</code> does not unfold into <code>∧</code>/<code>∨</code>/<code>¬</code> the
+way the others do (it is not even a propositional connective), so <code>∀ x, s x ↔ t x</code> is not a definitional unfolding — it is what the detailed walkthrough
+below proves <code>=</code> is <em>equivalent to</em>, using two new principles. Every other
+row’s “fully unfolded” column really is just substitution, no proof required.</p>
 <p>Read <code>s ⊆ t</code> aloud: “for every <code>x</code>, if <code>x</code> belongs to <code>s</code> then <code>x</code> belongs to <code>t</code>.”
 <code>s ∩ t = s ∪ t</code> would mean that for every <code>x</code>, <code>x ∈ s ∧ x ∈ t</code> iff
 <code>x ∈ s ∨ x ∈ t</code>. An element that belongs to exactly one of the two sets
