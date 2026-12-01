@@ -338,8 +338,13 @@ is *function extensionality*: two functions (sets, recall, are functions)
 are equal exactly when they agree on every input — the only way to prove an
 equality between two sets without already having one. `propext : (P ↔ Q) →
 P = Q` is *propositional extensionality*: two propositions are equal exactly
-when they're equivalent. And `h ▸ e`, for `h : a = b`, rewrites `a` to `b`
-in the type of `e` — the term-mode counterpart of the `rw` tactic.
+when they're equivalent. `funext` is a theorem — Lean proves it from the more
+primitive `Quot.sound`, via a quotient-type encoding of functions — but
+`propext` cannot be derived from anything more basic at all; it is itself
+one of the handful of core axioms Lean adds beyond its type theory (`#print
+axioms propext` shows it depends on no others, because it *is* one). And
+`h ▸ e`, for `h : a = b`, rewrites `a` to `b` in the type of `e` — the
+term-mode counterpart of the `rw` tactic.
 ```lean
 -- ⊂, unlike the five above, is not definitional: ⊆ gives no `≠`, so this
 -- needs real reasoning — both directions turn on antisymmetry of ⊆, proved

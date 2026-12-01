@@ -52,7 +52,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-2ca9c30f.js";
+            window.path_to_searchindex_js = "searchindex-35fe32e6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-17a981eb.js"></script>
@@ -341,7 +341,7 @@
 <div><a class="cover-cta" href="#greetingss">Boot!</a></div>
 
     
-<div class="cover-status">Semper crescens · Commit <span class="cover-commit">a3b51cf</span></div>
+<div class="cover-status">Semper crescens · Commit <span class="cover-commit">7778a3e</span></div>
 
   </div>
 
@@ -9599,8 +9599,12 @@ predicate whose elements are pairs or sets, rather than elements of <code>α</co
 is <em>function extensionality</em>: two functions (sets, recall, are functions)
 are equal exactly when they agree on every input — the only way to prove an
 equality between two sets without already having one. <code>propext : (P ↔ Q) → P = Q</code> is <em>propositional extensionality</em>: two propositions are equal exactly
-when they’re equivalent. And <code>h ▸ e</code>, for <code>h : a = b</code>, rewrites <code>a</code> to <code>b</code>
-in the type of <code>e</code> — the term-mode counterpart of the <code>rw</code> tactic.</p>
+when they’re equivalent. <code>funext</code> is a theorem — Lean proves it from the more
+primitive <code>Quot.sound</code>, via a quotient-type encoding of functions — but
+<code>propext</code> cannot be derived from anything more basic at all; it is itself
+one of the handful of core axioms Lean adds beyond its type theory (<code>#print axioms propext</code> shows it depends on no others, because it <em>is</em> one). And
+<code>h ▸ e</code>, for <code>h : a = b</code>, rewrites <code>a</code> to <code>b</code> in the type of <code>e</code> — the
+term-mode counterpart of the <code>rw</code> tactic.</p>
 <pre><code class="language-lean">-- ⊂, unlike the five above, is not definitional: ⊆ gives no `≠`, so this
 -- needs real reasoning — both directions turn on antisymmetry of ⊆, proved
 -- inline by funext/propext: s ⊆ t and t ⊆ s together say s and t agree on
