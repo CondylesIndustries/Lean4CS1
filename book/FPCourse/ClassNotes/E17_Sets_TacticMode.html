@@ -51,7 +51,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-35fe32e6.js";
+            window.path_to_searchindex_js = "../../searchindex-b7227aea.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-17a981eb.js"></script>
@@ -451,13 +451,29 @@ term-mode proof worth writing out by hand; <code>decide</code> is the exception,
 seeing what it expands to is the best way to understand the rest.</p>
 <hr>
 <h3 id="decide"><a class="header" href="#decide"><code>decide</code></a></h3>
-<p>Recall from <a href="../T02_InductiveTypes/W07_PolymorphismDecidability.html">Polymorphism and Decidability</a>
-that a <code>Decidable p</code> value <em>is</em> either a proof of <code>p</code> or a proof of <code>¬p</code>,
-and that “<code>decide</code> is used as a proof term, it extracts the <code>isTrue h</code>
-component.” Concretely: for a concrete, decidable proposition, the kernel
-can <em>compute</em> <code>decide p</code> down to the literal <code>Bool</code> value <code>true</code>, and <code>rfl</code>
-proves that computation. <code>of_decide_eq_true</code> then lifts that Boolean fact
-back up to a proof of <code>p</code> itself.</p>
+<p><code>decide</code> the tactic and <code>decide</code> the proof term both sit on top of one
+typeclass, <code>Decidable</code>. Recall from
+<a href="../T02_InductiveTypes/W07_PolymorphismDecidability.html">Polymorphism and Decidability</a>:</p>
+<pre><code class="language-lean">inductive Decidable (p : Prop) where
+  | isFalse : ¬p → Decidable p
+  | isTrue  :  p → Decidable p
+</code></pre>
+<p>A <code>Decidable p</code> value <em>is</em> either a proof of <code>p</code> or a proof of <code>¬p</code>. The
+function <code>Decidable.decide</code> — the same name as the tactic, a different
+thing — turns one into a <code>Bool</code> by cases:</p>
+<pre><code class="language-lean">def decide (p : Prop) [inst : Decidable p] : Bool :=
+  match inst with
+  | isFalse _ =&gt; false
+  | isTrue  _ =&gt; true
+</code></pre>
+<p><code>[inst : Decidable p]</code> is an <em>instance-implicit</em> argument: before <code>decide (Nat.Prime 97)</code> means anything, Lean has to find, by typeclass search, an
+actual <code>Decidable (Nat.Prime 97)</code> value to pattern-match on — here,
+<code>Nat.decidablePrime</code>, built by trial division (checking every <code>m &lt; p</code> for
+a divisor). For a concrete proposition like this one, that whole instance
+is computable, so the kernel can <em>run</em> it and reduce <code>decide p</code> all the way
+down to the literal value <code>true</code>; <code>rfl</code> proves that reduction happened, and
+<code>of_decide_eq_true</code> lifts the resulting Boolean fact back up to a proof of
+<code>p</code> itself.</p>
 <p><strong>Term mode:</strong></p>
 <pre><code class="language-lean">example : Nat.Prime 97 := of_decide_eq_true rfl
 </code></pre>
@@ -470,12 +486,29 @@ division by computation, and checks that the result reduces to <code>true</code>
 <code>rfl</code>. No case of the primality definition is ever named — the proof is the
 <em>computation</em>, not a sequence of rule applications.</p>
 <blockquote>
-<p><strong>Checkpoint — how far <code>decide</code> reaches.</strong> <code>by decide</code> proved a 97 is
-prime by brute-force computation. <strong>Predict</strong> whether <code>by decide</code> could
-also settle <code>Nat.Prime 99999999967</code> in reasonable time, and why
-<code>norm_num</code> (not covered here) is the tactic Mathlib actually recommends
-for primality at that scale.</p>
+<p><strong>Checkpoint — how far <code>decide</code> reaches.</strong> <code>Nat.decidablePrime</code>’s trial
+division checks every <code>m &lt; p</code>, not just up to <code>√p</code> — its cost grows with
+<code>p</code> itself, not with how many digits <code>p</code> has. <strong>Predict</strong> whether <code>by decide</code> could still settle <code>Nat.Prime 99999999967</code> in reasonable time,
+then read on.</p>
 </blockquote>
+<hr>
+<h3 id="norm_num"><a class="header" href="#norm_num"><code>norm_num</code></a></h3>
+<p>Mathlib’s own comment on <code>Nat.decidablePrime</code> says as much directly: “If
+you need to prove that a particular number is prime, … you should not
+use <code>by decide</code>, but rather <code>by norm_num</code>, which is much faster.” <code>norm_num</code>
+normalizes concrete numerical goals — arithmetic, (in)equalities, and, via
+its primality extension, <code>Nat.Prime</code> — by building a small <em>certificate</em>
+rather than asking the kernel to case through every possibility the way
+<code>decide</code>’s instance does. For primality that certificate is a witness (a
+generator together with a chain of divisors of <code>p - 1</code>) whose size grows
+with the number of <em>digits</em> of <code>p</code>, not with <code>p</code> itself.</p>
+<pre><code class="language-lean">example : Nat.Prime 99999989 := by norm_num
+</code></pre>
+<p>That is a claim <code>by decide</code> could, in principle, also prove — primality is
+decidable either way — just not in any reasonable time, for the reason the
+checkpoint above named. <code>norm_num</code>’s certificate stays small no matter how
+large <code>p</code> gets, which is why it, not <code>decide</code>, is the tactic to reach for
+on numeric goals at this scale.</p>
 <hr>
 <h3 id="ring"><a class="header" href="#ring"><code>ring</code></a></h3>
 <p><code>ring</code> proves equalities that hold in every commutative (semi)ring purely

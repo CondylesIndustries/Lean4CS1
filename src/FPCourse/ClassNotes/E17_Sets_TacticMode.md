@@ -368,13 +368,36 @@ seeing what it expands to is the best way to understand the rest.
 
 ### `decide`
 
-Recall from [Polymorphism and Decidability](../T02_InductiveTypes/W07_PolymorphismDecidability.md)
-that a `Decidable p` value *is* either a proof of `p` or a proof of `¬p`,
-and that "`decide` is used as a proof term, it extracts the `isTrue h`
-component." Concretely: for a concrete, decidable proposition, the kernel
-can *compute* `decide p` down to the literal `Bool` value `true`, and `rfl`
-proves that computation. `of_decide_eq_true` then lifts that Boolean fact
-back up to a proof of `p` itself.
+`decide` the tactic and `decide` the proof term both sit on top of one
+typeclass, `Decidable`. Recall from
+[Polymorphism and Decidability](../T02_InductiveTypes/W07_PolymorphismDecidability.md):
+
+```lean
+inductive Decidable (p : Prop) where
+  | isFalse : ¬p → Decidable p
+  | isTrue  :  p → Decidable p
+```
+
+A `Decidable p` value *is* either a proof of `p` or a proof of `¬p`. The
+function `Decidable.decide` — the same name as the tactic, a different
+thing — turns one into a `Bool` by cases:
+
+```lean
+def decide (p : Prop) [inst : Decidable p] : Bool :=
+  match inst with
+  | isFalse _ => false
+  | isTrue  _ => true
+```
+
+`[inst : Decidable p]` is an *instance-implicit* argument: before `decide
+(Nat.Prime 97)` means anything, Lean has to find, by typeclass search, an
+actual `Decidable (Nat.Prime 97)` value to pattern-match on — here,
+`Nat.decidablePrime`, built by trial division (checking every `m < p` for
+a divisor). For a concrete proposition like this one, that whole instance
+is computable, so the kernel can *run* it and reduce `decide p` all the way
+down to the literal value `true`; `rfl` proves that reduction happened, and
+`of_decide_eq_true` lifts the resulting Boolean fact back up to a proof of
+`p` itself.
 
 **Term mode:**
 
@@ -394,11 +417,35 @@ division by computation, and checks that the result reduces to `true` by
 `rfl`. No case of the primality definition is ever named — the proof is the
 *computation*, not a sequence of rule applications.
 
-> **Checkpoint — how far `decide` reaches.** `by decide` proved a 97 is
-> prime by brute-force computation. **Predict** whether `by decide` could
-> also settle `Nat.Prime 99999999967` in reasonable time, and why
-> `norm_num` (not covered here) is the tactic Mathlib actually recommends
-> for primality at that scale.
+> **Checkpoint — how far `decide` reaches.** `Nat.decidablePrime`'s trial
+> division checks every `m < p`, not just up to `√p` — its cost grows with
+> `p` itself, not with how many digits `p` has. **Predict** whether `by
+> decide` could still settle `Nat.Prime 99999999967` in reasonable time,
+> then read on.
+
+---
+
+### `norm_num`
+
+Mathlib's own comment on `Nat.decidablePrime` says as much directly: "If
+you need to prove that a particular number is prime, ... you should not
+use `by decide`, but rather `by norm_num`, which is much faster." `norm_num`
+normalizes concrete numerical goals — arithmetic, (in)equalities, and, via
+its primality extension, `Nat.Prime` — by building a small *certificate*
+rather than asking the kernel to case through every possibility the way
+`decide`'s instance does. For primality that certificate is a witness (a
+generator together with a chain of divisors of `p - 1`) whose size grows
+with the number of *digits* of `p`, not with `p` itself.
+
+```lean
+example : Nat.Prime 99999989 := by norm_num
+```
+
+That is a claim `by decide` could, in principle, also prove — primality is
+decidable either way — just not in any reasonable time, for the reason the
+checkpoint above named. `norm_num`'s certificate stays small no matter how
+large `p` gets, which is why it, not `decide`, is the tactic to reach for
+on numeric goals at this scale.
 
 ---
 
