@@ -51,7 +51,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-243ecbc5.js";
+            window.path_to_searchindex_js = "../../searchindex-5c19d648.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-17a981eb.js"></script>
@@ -448,7 +448,12 @@ The ones below are different: each is a small automated reasoning engine —
 a decision procedure or a proof search — that can close a goal no single
 library lemma would, without you naming the steps at all. Most have no
 term-mode proof worth writing out by hand; <code>decide</code> is the exception, and
-seeing what it expands to is the best way to understand the rest.</p>
+seeing what it expands to is the best way to understand the rest. Several
+come in families that share one job across different algebraic structures
+(<code>ring</code>, <code>abel</code>, <code>group</code>, <code>module</code>) or different domains of arithmetic
+(<code>linarith</code>, <code>nlinarith</code>, <code>omega</code>) — each entry below says, before its
+example, exactly what it decides and why you’d reach for it over its
+relatives.</p>
 <hr>
 <h3 id="decide"><a class="header" href="#decide"><code>decide</code></a></h3>
 <p><code>decide</code> the tactic and <code>decide</code> the proof term both sit on top of one
@@ -523,7 +528,9 @@ on numeric goals at this scale.</p>
 <p><code>ring</code> proves equalities that hold in every commutative (semi)ring purely
 by normalizing both sides — expanding products, collecting like terms, and
 comparing the results — regardless of which numbers <code>x</code> and <code>y</code> happen to
-be.</p>
+be. It works because <code>+</code> and <code>*</code> on a ring are guaranteed to commute,
+associate, and distribute the usual way; the three tactics after it each
+handle a structure where one of those guarantees is missing.</p>
 <pre><code class="language-lean">example (x y : Int) : (x + y) ^ 3 = x^3 + 3*x^2*y + 3*x*y^2 + y^3 := by ring
 </code></pre>
 <p>Written from scratch in term mode, this identity would need a chain of
@@ -531,10 +538,76 @@ be.</p>
 rewrites long enough that nobody writes it that way in practice; <code>ring</code>
 replaces the whole chain with the one line above.</p>
 <hr>
+<h3 id="abel"><a class="header" href="#abel"><code>abel</code></a></h3>
+<p><code>abel</code> is <code>ring</code> for a structure with no multiplication at all — an
+additive commutative group or monoid, with only <code>+</code>, <code>-</code>, and <code>0</code> to
+normalize. It applies anywhere <code>ring</code> would fail to even type-check for
+want of a <code>*</code>: vector spaces before any scalar enters the picture, <code>ZMod n</code>, free abelian groups, and the like.</p>
+<pre><code class="language-lean">example (G : Type) [AddCommGroup G] (a b c : G) : a + b + c - b = a + c := by abel
+</code></pre>
+<p><code>G</code> here carries no multiplication whatsoever — there is no <code>Mul G</code>
+instance for <code>ring</code> to even look for — yet the identity still holds, by
+nothing but commutativity and cancellation of <code>+</code>/<code>-</code>. That is exactly
+<code>abel</code>’s domain.</p>
+<hr>
+<h3 id="group"><a class="header" href="#group"><code>group</code></a></h3>
+<p><code>group</code> is <code>ring</code>’s counterpart one assumption further out: a group need
+not be commutative at all, only associative, with inverses. It normalizes
+expressions built from <code>*</code> and <code>⁻¹</code> without ever reordering two factors
+past each other, since in general <code>a * b ≠ b * a</code>.</p>
+<pre><code class="language-lean">example (G : Type) [Group G] (a b : G) : (a * b)⁻¹ = b⁻¹ * a⁻¹ := by group
+</code></pre>
+<p>This law genuinely depends on order — undoing <code>a * b</code> means undoing <code>b</code>
+<em>first</em>, then <code>a</code> — so neither <code>ring</code> nor <code>abel</code> could even state it:
+both assume commutativity, and neither has <code>⁻¹</code> in its vocabulary at all.</p>
+<hr>
+<h3 id="module"><a class="header" href="#module"><code>module</code></a></h3>
+<p><code>module</code> normalizes linear-combination identities that mix <em>two</em> algebraic
+structures at once: scalars from a ring or field acting by <code>•</code> on vectors
+from a module over it. <code>ring</code> and <code>abel</code> each see only one structure at a
+time, so neither can simplify a <code>•</code> crossing between them.</p>
+<pre><code class="language-lean">example (V : Type) [AddCommGroup V] [Module ℝ V] (v : V) :
+    (2 : ℝ) • v + (3 : ℝ) • v = (5 : ℝ) • v := by module
+</code></pre>
+<p>The <code>2</code>, <code>3</code>, and <code>5</code> here are real numbers combined by ordinary ring
+arithmetic; <code>v</code> is a vector with no numerical value at all. <code>module</code> runs
+<code>ring</code> on the scalar side and <code>abel</code>-style normalization on the vector
+side together, in one step.</p>
+<hr>
+<h3 id="linarith"><a class="header" href="#linarith"><code>linarith</code></a></h3>
+<p><code>linarith</code> searches for a <em>linear combination</em> of the hypotheses in
+context that contradicts the negated goal outright — a certificate search
+(Fourier-Motzkin elimination, per its own documentation), not a decision
+procedure guaranteed to terminate with an answer either way. Unlike
+<code>omega</code> below, it works over any linearly ordered field — <code>ℝ</code> and <code>ℚ</code>
+included, not just <code>ℤ</code>/<code>ℕ</code>.</p>
+<pre><code class="language-lean">example (x y z : ℝ) (h1 : x &lt; y) (h2 : y &lt; z) : x &lt; z := by linarith
+</code></pre>
+<p>Neither hypothesis alone gives <code>x &lt; z</code>; <code>linarith</code> finds that adding them
+(as inequalities, keeping the right direction throughout) does.</p>
+<hr>
+<h3 id="nlinarith"><a class="header" href="#nlinarith"><code>nlinarith</code></a></h3>
+<p><code>nlinarith</code> is <code>linarith</code> with one extra preprocessing step: before
+searching, it also throws in some squares and products of the terms
+already in play (or ones you supply yourself) as additional atoms. It is
+still fundamentally a <em>linear</em> search — it does not multiply hypotheses
+together as part of the search itself — but seeding it with the right
+nonlinear term is often enough to crack a goal that is “almost linear.”</p>
+<pre><code class="language-lean">example (x y : ℝ) : x^2 + y^2 ≥ 2*x*y := by nlinarith [sq_nonneg (x - y)]
+</code></pre>
+<p><code>sq_nonneg (x - y) : (x - y)^2 ≥ 0</code> is the hint: expanded, it says
+<code>x^2 - 2*x*y + y^2 ≥ 0</code>, which is exactly a linear rearrangement of the
+goal. <code>nlinarith</code> doesn’t expand that square itself — the hint hands it
+the one nonlinear fact it needs, and the rest is <code>linarith</code>’s job.</p>
+<hr>
 <h3 id="omega"><a class="header" href="#omega"><code>omega</code></a></h3>
 <p><code>omega</code> is a decision procedure for linear arithmetic over <code>Nat</code> and <code>Int</code>
-— the Omega test, a solver in the same family as the SAT/SMT solvers
-mentioned back in <a href="./E03_ClassicalVsConstructive.html">Classical vs. Constructive Logic</a>.
+specifically — the Omega test, a solver in the same family as the SAT/SMT
+solvers mentioned back in <a href="./E03_ClassicalVsConstructive.html">Classical vs. Constructive Logic</a>.
+That narrower domain, versus <code>linarith</code>’s any-ordered-field reach, is what
+makes it a genuine decision procedure rather than a certificate search:
+restricted to <code>ℤ</code>/<code>ℕ</code>, <code>omega</code> always either proves the goal or proves it
+has no proof — no hint terms, no “almost linear” caveat, just an answer.
 Give it a system of linear equations and inequalities and it either finds a
 solution or proves none exists.</p>
 <pre><code class="language-lean">example (x y : Int) (h1 : 2 * x + 3 * y = 12) (h2 : x - y = 1) : x = 3 ∧ y = 2 := by
@@ -568,6 +641,39 @@ direction is not: from <code>¬(P ∧ Q)</code> alone there is no way to decide,
 further information, <em>which</em> of <code>P</code> or <code>Q</code> actually fails — only classical
 reasoning (excluded middle, as in <code>em</code> from <code>Classical</code>) licenses asserting
 that at least one of them does.</p>
+<hr>
+<h3 id="aesop"><a class="header" href="#aesop"><code>aesop</code></a></h3>
+<p><code>aesop</code> is general-purpose automated <em>proof search</em>, not a decision
+procedure for one fixed theory: it repeatedly tries a configurable set of
+rules — introduction/elimination steps, calls out to <code>simp</code>, and lemmas
+other files register with it — backtracking over the choices, until
+something closes the goal or every option is exhausted. That makes it
+strictly broader than <code>tauto</code>: <code>tauto</code> only ever rearranges the
+propositions already in the goal, while <code>aesop</code> can also rewrite with a
+library fact along the way.</p>
+<pre><code class="language-lean">example (xs ys : List Nat) (h : xs = ys) (hp : ys = []) : xs.length = 0 := by aesop
+</code></pre>
+<p><code>tauto</code> cannot close this goal at all — substituting <code>h</code> and <code>hp</code> and then
+simplifying <code>[].length</code> to <code>0</code> is a rewriting step, not a rearrangement of
+<code>∧</code>/<code>∨</code>/<code>¬</code>, and <code>tauto</code> never reaches for <code>List.length_nil</code>. <code>aesop</code> does,
+because unlike <code>tauto</code> it calls <code>simp</code> as one of its available moves.</p>
+<hr>
+<h3 id="bv_decide"><a class="header" href="#bv_decide"><code>bv_decide</code></a></h3>
+<p><code>bv_decide</code> decides equalities and inequalities over <code>BitVec n</code> — fixed-
+width bit vectors — the way a real SMT solver settles the same theory:
+it <em>bit-blasts</em> the claim into a plain Boolean circuit, hands that circuit
+to an actual SAT solver, and has the solver’s result checked by an LRAT
+proof-certificate verifier back in the kernel. That is a fundamentally
+different strategy from everything else in this section — <code>decide</code> would
+instead have to enumerate every possible bit pattern.</p>
+<pre><code class="language-lean">example (x y : BitVec 64) : x ^^^ y ^^^ x = y := by bv_decide
+</code></pre>
+<p><code>BitVec 64</code> has <code>2^64</code> possible values for <code>x</code> alone — <code>decide</code>’s
+brute-force enumeration has no chance of finishing. Bit-blasting sidesteps
+that entirely: the circuit for this claim is small (one claim about 64
+independent bits, not <code>2^64</code> separate cases), so the SAT solver settles it
+immediately, and the kernel only has to check the resulting certificate,
+not redo the search.</p>
 
                     </main>
 

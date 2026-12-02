@@ -362,7 +362,12 @@ The ones below are different: each is a small automated reasoning engine —
 a decision procedure or a proof search — that can close a goal no single
 library lemma would, without you naming the steps at all. Most have no
 term-mode proof worth writing out by hand; `decide` is the exception, and
-seeing what it expands to is the best way to understand the rest.
+seeing what it expands to is the best way to understand the rest. Several
+come in families that share one job across different algebraic structures
+(`ring`, `abel`, `group`, `module`) or different domains of arithmetic
+(`linarith`, `nlinarith`, `omega`) — each entry below says, before its
+example, exactly what it decides and why you'd reach for it over its
+relatives.
 
 ---
 
@@ -466,7 +471,9 @@ on numeric goals at this scale.
 `ring` proves equalities that hold in every commutative (semi)ring purely
 by normalizing both sides — expanding products, collecting like terms, and
 comparing the results — regardless of which numbers `x` and `y` happen to
-be.
+be. It works because `+` and `*` on a ring are guaranteed to commute,
+associate, and distribute the usual way; the three tactics after it each
+handle a structure where one of those guarantees is missing.
 
 ```lean
 example (x y : Int) : (x + y) ^ 3 = x^3 + 3*x^2*y + 3*x*y^2 + y^3 := by ring
@@ -479,11 +486,108 @@ replaces the whole chain with the one line above.
 
 ---
 
+### `abel`
+
+`abel` is `ring` for a structure with no multiplication at all — an
+additive commutative group or monoid, with only `+`, `-`, and `0` to
+normalize. It applies anywhere `ring` would fail to even type-check for
+want of a `*`: vector spaces before any scalar enters the picture, `ZMod
+n`, free abelian groups, and the like.
+
+```lean
+example (G : Type) [AddCommGroup G] (a b c : G) : a + b + c - b = a + c := by abel
+```
+
+`G` here carries no multiplication whatsoever — there is no `Mul G`
+instance for `ring` to even look for — yet the identity still holds, by
+nothing but commutativity and cancellation of `+`/`-`. That is exactly
+`abel`'s domain.
+
+---
+
+### `group`
+
+`group` is `ring`'s counterpart one assumption further out: a group need
+not be commutative at all, only associative, with inverses. It normalizes
+expressions built from `*` and `⁻¹` without ever reordering two factors
+past each other, since in general `a * b ≠ b * a`.
+
+```lean
+example (G : Type) [Group G] (a b : G) : (a * b)⁻¹ = b⁻¹ * a⁻¹ := by group
+```
+
+This law genuinely depends on order — undoing `a * b` means undoing `b`
+*first*, then `a` — so neither `ring` nor `abel` could even state it:
+both assume commutativity, and neither has `⁻¹` in its vocabulary at all.
+
+---
+
+### `module`
+
+`module` normalizes linear-combination identities that mix *two* algebraic
+structures at once: scalars from a ring or field acting by `•` on vectors
+from a module over it. `ring` and `abel` each see only one structure at a
+time, so neither can simplify a `•` crossing between them.
+
+```lean
+example (V : Type) [AddCommGroup V] [Module ℝ V] (v : V) :
+    (2 : ℝ) • v + (3 : ℝ) • v = (5 : ℝ) • v := by module
+```
+
+The `2`, `3`, and `5` here are real numbers combined by ordinary ring
+arithmetic; `v` is a vector with no numerical value at all. `module` runs
+`ring` on the scalar side and `abel`-style normalization on the vector
+side together, in one step.
+
+---
+
+### `linarith`
+
+`linarith` searches for a *linear combination* of the hypotheses in
+context that contradicts the negated goal outright — a certificate search
+(Fourier-Motzkin elimination, per its own documentation), not a decision
+procedure guaranteed to terminate with an answer either way. Unlike
+`omega` below, it works over any linearly ordered field — `ℝ` and `ℚ`
+included, not just `ℤ`/`ℕ`.
+
+```lean
+example (x y z : ℝ) (h1 : x < y) (h2 : y < z) : x < z := by linarith
+```
+
+Neither hypothesis alone gives `x < z`; `linarith` finds that adding them
+(as inequalities, keeping the right direction throughout) does.
+
+---
+
+### `nlinarith`
+
+`nlinarith` is `linarith` with one extra preprocessing step: before
+searching, it also throws in some squares and products of the terms
+already in play (or ones you supply yourself) as additional atoms. It is
+still fundamentally a *linear* search — it does not multiply hypotheses
+together as part of the search itself — but seeding it with the right
+nonlinear term is often enough to crack a goal that is "almost linear."
+
+```lean
+example (x y : ℝ) : x^2 + y^2 ≥ 2*x*y := by nlinarith [sq_nonneg (x - y)]
+```
+
+`sq_nonneg (x - y) : (x - y)^2 ≥ 0` is the hint: expanded, it says
+`x^2 - 2*x*y + y^2 ≥ 0`, which is exactly a linear rearrangement of the
+goal. `nlinarith` doesn't expand that square itself — the hint hands it
+the one nonlinear fact it needs, and the rest is `linarith`'s job.
+
+---
+
 ### `omega`
 
 `omega` is a decision procedure for linear arithmetic over `Nat` and `Int`
-— the Omega test, a solver in the same family as the SAT/SMT solvers
-mentioned back in [Classical vs. Constructive Logic](./E03_ClassicalVsConstructive.md).
+specifically — the Omega test, a solver in the same family as the SAT/SMT
+solvers mentioned back in [Classical vs. Constructive Logic](./E03_ClassicalVsConstructive.md).
+That narrower domain, versus `linarith`'s any-ordered-field reach, is what
+makes it a genuine decision procedure rather than a certificate search:
+restricted to `ℤ`/`ℕ`, `omega` always either proves the goal or proves it
+has no proof — no hint terms, no "almost linear" caveat, just an answer.
 Give it a system of linear equations and inequalities and it either finds a
 solution or proves none exists.
 
@@ -531,3 +635,48 @@ direction is not: from `¬(P ∧ Q)` alone there is no way to decide, without
 further information, *which* of `P` or `Q` actually fails — only classical
 reasoning (excluded middle, as in `em` from `Classical`) licenses asserting
 that at least one of them does.
+
+---
+
+### `aesop`
+
+`aesop` is general-purpose automated *proof search*, not a decision
+procedure for one fixed theory: it repeatedly tries a configurable set of
+rules — introduction/elimination steps, calls out to `simp`, and lemmas
+other files register with it — backtracking over the choices, until
+something closes the goal or every option is exhausted. That makes it
+strictly broader than `tauto`: `tauto` only ever rearranges the
+propositions already in the goal, while `aesop` can also rewrite with a
+library fact along the way.
+
+```lean
+example (xs ys : List Nat) (h : xs = ys) (hp : ys = []) : xs.length = 0 := by aesop
+```
+
+`tauto` cannot close this goal at all — substituting `h` and `hp` and then
+simplifying `[].length` to `0` is a rewriting step, not a rearrangement of
+`∧`/`∨`/`¬`, and `tauto` never reaches for `List.length_nil`. `aesop` does,
+because unlike `tauto` it calls `simp` as one of its available moves.
+
+---
+
+### `bv_decide`
+
+`bv_decide` decides equalities and inequalities over `BitVec n` — fixed-
+width bit vectors — the way a real SMT solver settles the same theory:
+it *bit-blasts* the claim into a plain Boolean circuit, hands that circuit
+to an actual SAT solver, and has the solver's result checked by an LRAT
+proof-certificate verifier back in the kernel. That is a fundamentally
+different strategy from everything else in this section — `decide` would
+instead have to enumerate every possible bit pattern.
+
+```lean
+example (x y : BitVec 64) : x ^^^ y ^^^ x = y := by bv_decide
+```
+
+`BitVec 64` has `2^64` possible values for `x` alone — `decide`'s
+brute-force enumeration has no chance of finishing. Bit-blasting sidesteps
+that entirely: the circuit for this claim is small (one claim about 64
+independent bits, not `2^64` separate cases), so the SAT solver settles it
+immediately, and the kernel only has to check the resulting certificate,
+not redo the search.
