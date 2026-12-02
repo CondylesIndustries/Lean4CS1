@@ -1,8 +1,9 @@
 # E17 Sets — Tactic Mode
 
 Tactic mode first appeared back in [Existential Quantification](./E05_Exists.md),
-where `apply And.intro` and two calls to `exact` built a proof of `Suitable Iris`
-one step at a time instead of handing Lean the finished proof term. The
+where `unfold Suitable`, `apply And.intro`, and two calls to `exact` built a
+proof of `Suitable Iris` one step at a time instead of handing Lean the
+finished proof term. The
 [Sets: Library Proof Supplement](./E17_Sets_LibraryProofs.md) you just read put
 term-mode and tactic-mode proofs side by side for every library citation in
 `E17_Sets.lean`. This chapter pulls that comparison out on its own and makes
@@ -18,11 +19,14 @@ have written by hand: tactic mode does not change what counts as a proof,
 only how you build it, and often which steps you have to spell out versus
 which it will find for you.
 
-This chapter has three parts. Section 1 pairs every term-mode operation you
+This chapter has four parts. Section 1 pairs every term-mode operation you
 already know for `∧`, `∨`, `¬`, `→`, `↔`, `∀`, and `∃` with its tactic-mode
-counterpart. Section 2 does the same for the extensionality principles —
-`funext`, `propext`, and `Set.ext` — that the library supplement leaned on
-without naming them one at a time. Section 3 looks at tactics with no
+counterpart. Section 2 covers the tactics that don't belong to any one
+connective but that you've already seen used without a proper introduction
+— `unfold`, `cases`, `induction`, `rw`, `subst`, `refine`, and `show`.
+Section 3 does the pairing exercise again for the extensionality principles
+— `funext`, `propext`, and `Set.ext` — that the library supplement leaned on
+without naming them one at a time. Section 4 looks at tactics with no
 comparably small term-mode counterpart: automated decision procedures that
 search or compute a proof for you rather than packaging one rule at a time.
 
@@ -100,14 +104,16 @@ example (P Q : Prop) (h : P ∨ Q) : Q ∨ P :=
 ```lean
 example (P Q : Prop) (h : P ∨ Q) : Q ∨ P := by
   rcases h with p | q
-  · exact Or.inr p
-  · exact Or.inl q
+  · right; exact p
+  · left; exact q
 ```
 
 `rcases h with p | q` is the tactic-mode counterpart of `match h with`:
 it produces one goal per constructor of `Or`, naming the payload `p` in the
 `Or.inl` case and `q` in the `Or.inr` case — the same two branches, in the
-same order, as the `match`.
+same order, as the `match`. `left`/`right` are the tactic-mode counterparts
+of `Or.inl`/`Or.inr`: each commits the goal to one disjunct, the one named
+by the tactic, leaving that disjunct as the new goal for `exact` to close.
 
 ---
 
@@ -176,10 +182,16 @@ example (P Q : Prop) (h : P ↔ Q) : Q ↔ P := Iff.intro h.mpr h.mp
 
 ```lean
 example (P Q : Prop) (h : P ↔ Q) : Q ↔ P := by
-  apply Iff.intro
+  constructor
   · exact h.mpr
   · exact h.mp
 ```
+
+`constructor` is `apply And.intro` generalized: it applies whatever the
+goal's own (single) constructor is, without you having to name it. For a
+goal that's an `Iff`, its one constructor happens to be `Iff.intro`, so
+`constructor` and `apply Iff.intro` do exactly the same thing here — and
+the same substitution would have worked for the `∧` example above, too.
 
 ---
 
@@ -233,8 +245,14 @@ example (P : Nat → Prop) (h : ∃ n, P n ∧ n > 0) : ∃ n, P n :=
 ```lean
 example (P : Nat → Prop) (h : ∃ n, P n ∧ n > 0) : ∃ n, P n := by
   obtain ⟨w, hw⟩ := h
-  exact ⟨w, hw.left⟩
+  use w
+  exact hw.left
 ```
+
+`use w` is `exact ⟨w, ?_⟩` under another name: it supplies the witness half
+of the anonymous constructor and leaves only the evidence `P w` as a new
+goal — the tactic-mode counterpart of writing `⟨w, ⋯⟩` for `∃`-introduction,
+the same way `left`/`right` are for `Or.inl`/`Or.inr`.
 
 > **Checkpoint — witnesses under `obtain`.** `obtain ⟨w, hw⟩ := h` destructures
 > `h : ∃ n, P n ∧ n > 0` into a *specific* but arbitrary `w : Nat` and
@@ -243,7 +261,175 @@ example (P : Nat → Prop) (h : ∃ n, P n ∧ n > 0) : ∃ n, P n := by
 
 ---
 
-## 2. Extensionality Principles
+## 2. Beyond the Seven Connectives
+
+Every tactic in Section 1 built or took apart one specific connective. The
+ones below don't belong to any single connective — they're the general
+mechanics of working in tactic mode at all, several of which you've
+already seen used (in [Existential Quantification](./E05_Exists.md) and
+the [Library Proof Supplement](./E17_Sets_LibraryProofs.md)) without a
+proper introduction.
+
+---
+
+### `unfold`
+
+A goal can mention a name — a `def`, not a connective — that no
+introduction or elimination rule applies to directly until you see what it
+actually stands for. `unfold` replaces that name with its definition, in
+place, the way simply *knowing* the definition lets you read straight
+through it in term mode.
+
+```lean
+def Suitable (P Q : Prop) : Prop := P ∧ Q
+
+example (P Q : Prop) (p : P) (q : Q) : Suitable P Q := by
+  unfold Suitable
+  exact ⟨p, q⟩
+```
+
+Before `unfold Suitable`, the goal is `Suitable P Q` — not visibly an `∧`
+at all, so nothing from Section 1 applies to it yet. `unfold` rewrites the
+goal to `Suitable`'s definition, `P ∧ Q`, which `exact ⟨p, q⟩` closes just
+as it would have if the goal had been stated that way from the start. This
+is exactly the first step of `Suitable Iris`'s proof back in E05.
+
+---
+
+### `cases`
+
+`rcases`, used above for `∨` and `∃`, is a specialization of the more
+general `cases`: Lean's inductive types all work the same way under the
+hood — a fixed, finite list of constructors — and `cases` case-splits on
+*any* of them, `Or`/`Exists` included, not just the ones with their own
+named introduction/elimination rules.
+
+```lean
+example (n : Nat) : n = 0 ∨ ∃ k, n = k + 1 :=
+  match n with
+  | 0 => Or.inl rfl
+  | k + 1 => Or.inr ⟨k, rfl⟩
+
+example (n : Nat) : n = 0 ∨ ∃ k, n = k + 1 := by
+  cases n with
+  | zero => left; rfl
+  | succ k => right; exact ⟨k, rfl⟩
+```
+
+`Nat` has exactly two constructors, `Nat.zero` and `Nat.succ`, so
+`cases n` produces exactly two goals, one per constructor — the tactic-mode
+counterpart of the `match n with` above, for a type `match` can split on
+but no connective-specific tactic like `rcases` was built to name.
+
+---
+
+### `induction`
+
+Recall from [Recursors](./E07_induction.md) that `Nat.rec`'s `succ` case
+receives both the smaller number and "the result already computed for it,
+the induction hypothesis" — and that this second piece is what makes
+recursion genuine recursion rather than a one-step case split. `induction`
+is `cases` with that same extra piece added: in the `succ` branch, you get
+not just the smaller number but also the goal already proved for it.
+
+```lean
+example : ∀ n : Nat, 0 + n = n :=
+  fun n => Nat.rec rfl (fun _ ih => congrArg Nat.succ ih) n
+
+example : ∀ n : Nat, 0 + n = n := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ k ih => exact congrArg Nat.succ ih
+```
+
+`0 + n = n` needs genuine induction, not just a case split: `Nat.add` is
+defined by recursion on its *second* argument, so `n + 0 = n` is `rfl`,
+but `0 + n = n` is not — the `zero` case is still `rfl`, but the `succ`
+case has nothing to go on except `ih : 0 + k = k`, the exact induction
+hypothesis `cases` would not have given it.
+
+---
+
+### Equality: `rw` and `subst`
+
+Recall `▸` from `E17_Sets.lean`: for `h : a = b`, `h ▸ e` rewrites `a` to
+`b` in the type of a term `e`. `rw` is its tactic-mode counterpart, acting
+on the *goal* instead of one term, and `subst` is a second option for the
+same job — eliminating the variable on one side of `h` everywhere at once,
+rather than rewriting one occurrence.
+
+```lean
+example (n : Nat) (h : n = 5) : n + 1 = 6 := h ▸ rfl
+
+example (n : Nat) (h : n = 5) : n + 1 = 6 := by
+  rw [h]
+
+example (n : Nat) (h : n = 5) : n + 1 = 6 := by
+  subst h
+  rfl
+```
+
+`rw [h]` rewrites `n` to `5` in the goal only, leaving `5 + 1 = 6` — close
+enough to `rfl` that `rw` tries and closes it automatically. `subst h`
+goes further: since `h : n = 5` names a variable on one side, `subst`
+removes `n` from the context entirely, replacing it with `5` everywhere
+(in every hypothesis, not just the goal) — which is why, with nothing left
+to rewrite *in*, it needs an explicit `rfl` of its own afterward.
+
+---
+
+### `refine`
+
+`refine` is a term written with holes: give it a proof term with `?_`
+standing in for the parts you haven't filled in yet, and each `?_` becomes
+its own goal, left for the tactics after it to close. It is `exact` for the
+parts you already have and a new goal for the parts you don't, in one line.
+
+```lean
+example (P Q : Prop) (p : P) (f : P → Q) : P ∧ Q := by
+  refine ⟨p, ?_⟩
+  exact f p
+```
+
+The first half of the pair, `p`, is already in hand, so it goes straight
+into the term; the second half isn't, so `?_` defers it, leaving exactly
+one new goal, `Q`, for `exact f p` to close next.
+
+---
+
+### `show` (and `change`)
+
+Lean always knows a goal's type up to definitional equality, but the form
+it *displays* isn't always the most useful one to read or to act on. `show`
+restates the goal as any defeq-equal proposition you name, without proving
+anything new — it only works if the two really are the same proposition
+already, exactly the situation `Iff.rfl` relied on for `insert` earlier in
+this chapter.
+
+```lean
+example (x a : Nat) (s : Set Nat) (h : x = a) : x ∈ insert a s := by
+  show x = a ∨ x ∈ s
+  left
+  exact h
+```
+
+The goal starts as `x ∈ insert a s` — not obviously an `∨` — because
+`insert a s`'s membership predicate is *defined* to be `x = a ∨ x ∈ s`.
+`show` makes that definitional fact visible, so `left` and `exact h` can
+act on it the way Section 1 already taught. `change` is `show`'s sibling
+for hypotheses rather than the goal: `change e at h` restates `h`'s type
+the same way, when `h` is the one whose displayed form is in the way.
+
+`specialize` is a smaller convenience in the same spirit: for
+`h : ∀ n, P n`, `specialize h a` replaces `h` in place with `h : P a`,
+rather than binding a new name to `h a` the way `exact h a`/`apply h a`
+would. Convenient once you know you only need `h` at that one value from
+here on.
+
+---
+
+## 3. Extensionality Principles
 
 Two things are equal exactly when every observation you can make about them
 agrees. Turning that idea into a proof rule is *extensionality*, and the
@@ -355,7 +541,7 @@ splits that `↔` into the two directions `Iff.intro` needed.
 
 ---
 
-## 3. Powerful Tactics
+## 4. Powerful Tactics
 
 The tactics above each stand in for one introduction or elimination rule.
 The ones below are different: each is a small automated reasoning engine —

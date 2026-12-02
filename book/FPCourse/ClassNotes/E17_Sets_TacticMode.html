@@ -51,7 +51,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-5c19d648.js";
+            window.path_to_searchindex_js = "../../searchindex-ea988f7b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-17a981eb.js"></script>
@@ -195,8 +195,9 @@
                     <main>
                         <h1 id="e17-sets--tactic-mode"><a class="header" href="#e17-sets--tactic-mode">E17 Sets — Tactic Mode</a></h1>
 <p>Tactic mode first appeared back in <a href="./E05_Exists.html">Existential Quantification</a>,
-where <code>apply And.intro</code> and two calls to <code>exact</code> built a proof of <code>Suitable Iris</code>
-one step at a time instead of handing Lean the finished proof term. The
+where <code>unfold Suitable</code>, <code>apply And.intro</code>, and two calls to <code>exact</code> built a
+proof of <code>Suitable Iris</code> one step at a time instead of handing Lean the
+finished proof term. The
 <a href="./E17_Sets_LibraryProofs.html">Sets: Library Proof Supplement</a> you just read put
 term-mode and tactic-mode proofs side by side for every library citation in
 <code>E17_Sets.lean</code>. This chapter pulls that comparison out on its own and makes
@@ -210,11 +211,14 @@ the underlying proof term for you. That term is exactly the one you would
 have written by hand: tactic mode does not change what counts as a proof,
 only how you build it, and often which steps you have to spell out versus
 which it will find for you.</p>
-<p>This chapter has three parts. Section 1 pairs every term-mode operation you
+<p>This chapter has four parts. Section 1 pairs every term-mode operation you
 already know for <code>∧</code>, <code>∨</code>, <code>¬</code>, <code>→</code>, <code>↔</code>, <code>∀</code>, and <code>∃</code> with its tactic-mode
-counterpart. Section 2 does the same for the extensionality principles —
-<code>funext</code>, <code>propext</code>, and <code>Set.ext</code> — that the library supplement leaned on
-without naming them one at a time. Section 3 looks at tactics with no
+counterpart. Section 2 covers the tactics that don’t belong to any one
+connective but that you’ve already seen used without a proper introduction
+— <code>unfold</code>, <code>cases</code>, <code>induction</code>, <code>rw</code>, <code>subst</code>, <code>refine</code>, and <code>show</code>.
+Section 3 does the pairing exercise again for the extensionality principles
+— <code>funext</code>, <code>propext</code>, and <code>Set.ext</code> — that the library supplement leaned on
+without naming them one at a time. Section 4 looks at tactics with no
 comparably small term-mode counterpart: automated decision procedures that
 search or compute a proof for you rather than packaging one rule at a time.</p>
 <hr>
@@ -275,13 +279,15 @@ on <em>which</em> side a disjunction proof came from.</p>
 <p><strong>Tactic mode:</strong></p>
 <pre><code class="language-lean">example (P Q : Prop) (h : P ∨ Q) : Q ∨ P := by
   rcases h with p | q
-  · exact Or.inr p
-  · exact Or.inl q
+  · right; exact p
+  · left; exact q
 </code></pre>
 <p><code>rcases h with p | q</code> is the tactic-mode counterpart of <code>match h with</code>:
 it produces one goal per constructor of <code>Or</code>, naming the payload <code>p</code> in the
 <code>Or.inl</code> case and <code>q</code> in the <code>Or.inr</code> case — the same two branches, in the
-same order, as the <code>match</code>.</p>
+same order, as the <code>match</code>. <code>left</code>/<code>right</code> are the tactic-mode counterparts
+of <code>Or.inl</code>/<code>Or.inr</code>: each commits the goal to one disjunct, the one named
+by the tactic, leaving that disjunct as the new goal for <code>exact</code> to close.</p>
 <hr>
 <h3 id="negation-"><a class="header" href="#negation-">Negation (<code>¬</code>)</a></h3>
 <p>Recall from <a href="./E04_Negation.html">Negation and Predicates</a> that <code>¬P</code> just
@@ -322,10 +328,15 @@ proves that <code>↔</code> is symmetric by swapping the two directions.</p>
 </code></pre>
 <p><strong>Tactic mode:</strong></p>
 <pre><code class="language-lean">example (P Q : Prop) (h : P ↔ Q) : Q ↔ P := by
-  apply Iff.intro
+  constructor
   · exact h.mpr
   · exact h.mp
 </code></pre>
+<p><code>constructor</code> is <code>apply And.intro</code> generalized: it applies whatever the
+goal’s own (single) constructor is, without you having to name it. For a
+goal that’s an <code>Iff</code>, its one constructor happens to be <code>Iff.intro</code>, so
+<code>constructor</code> and <code>apply Iff.intro</code> do exactly the same thing here — and
+the same substitution would have worked for the <code>∧</code> example above, too.</p>
 <hr>
 <h3 id="universal-quantification-"><a class="header" href="#universal-quantification-">Universal quantification (<code>∀</code>)</a></h3>
 <p>Introduction assumes an <em>arbitrary</em> element; elimination specializes a
@@ -360,8 +371,13 @@ visibly doing the same job.</p>
 <p><strong>Tactic mode:</strong></p>
 <pre><code class="language-lean">example (P : Nat → Prop) (h : ∃ n, P n ∧ n &gt; 0) : ∃ n, P n := by
   obtain ⟨w, hw⟩ := h
-  exact ⟨w, hw.left⟩
+  use w
+  exact hw.left
 </code></pre>
+<p><code>use w</code> is <code>exact ⟨w, ?_⟩</code> under another name: it supplies the witness half
+of the anonymous constructor and leaves only the evidence <code>P w</code> as a new
+goal — the tactic-mode counterpart of writing <code>⟨w, ⋯⟩</code> for <code>∃</code>-introduction,
+the same way <code>left</code>/<code>right</code> are for <code>Or.inl</code>/<code>Or.inr</code>.</p>
 <blockquote>
 <p><strong>Checkpoint — witnesses under <code>obtain</code>.</strong> <code>obtain ⟨w, hw⟩ := h</code> destructures
 <code>h : ∃ n, P n ∧ n &gt; 0</code> into a <em>specific</em> but arbitrary <code>w : Nat</code> and
@@ -369,7 +385,135 @@ visibly doing the same job.</p>
 <code>hw</code>, then compare it to <code>hw.left</code> above.</p>
 </blockquote>
 <hr>
-<h2 id="2-extensionality-principles"><a class="header" href="#2-extensionality-principles">2. Extensionality Principles</a></h2>
+<h2 id="2-beyond-the-seven-connectives"><a class="header" href="#2-beyond-the-seven-connectives">2. Beyond the Seven Connectives</a></h2>
+<p>Every tactic in Section 1 built or took apart one specific connective. The
+ones below don’t belong to any single connective — they’re the general
+mechanics of working in tactic mode at all, several of which you’ve
+already seen used (in <a href="./E05_Exists.html">Existential Quantification</a> and
+the <a href="./E17_Sets_LibraryProofs.html">Library Proof Supplement</a>) without a
+proper introduction.</p>
+<hr>
+<h3 id="unfold"><a class="header" href="#unfold"><code>unfold</code></a></h3>
+<p>A goal can mention a name — a <code>def</code>, not a connective — that no
+introduction or elimination rule applies to directly until you see what it
+actually stands for. <code>unfold</code> replaces that name with its definition, in
+place, the way simply <em>knowing</em> the definition lets you read straight
+through it in term mode.</p>
+<pre><code class="language-lean">def Suitable (P Q : Prop) : Prop := P ∧ Q
+
+example (P Q : Prop) (p : P) (q : Q) : Suitable P Q := by
+  unfold Suitable
+  exact ⟨p, q⟩
+</code></pre>
+<p>Before <code>unfold Suitable</code>, the goal is <code>Suitable P Q</code> — not visibly an <code>∧</code>
+at all, so nothing from Section 1 applies to it yet. <code>unfold</code> rewrites the
+goal to <code>Suitable</code>’s definition, <code>P ∧ Q</code>, which <code>exact ⟨p, q⟩</code> closes just
+as it would have if the goal had been stated that way from the start. This
+is exactly the first step of <code>Suitable Iris</code>’s proof back in E05.</p>
+<hr>
+<h3 id="cases"><a class="header" href="#cases"><code>cases</code></a></h3>
+<p><code>rcases</code>, used above for <code>∨</code> and <code>∃</code>, is a specialization of the more
+general <code>cases</code>: Lean’s inductive types all work the same way under the
+hood — a fixed, finite list of constructors — and <code>cases</code> case-splits on
+<em>any</em> of them, <code>Or</code>/<code>Exists</code> included, not just the ones with their own
+named introduction/elimination rules.</p>
+<pre><code class="language-lean">example (n : Nat) : n = 0 ∨ ∃ k, n = k + 1 :=
+  match n with
+  | 0 =&gt; Or.inl rfl
+  | k + 1 =&gt; Or.inr ⟨k, rfl⟩
+
+example (n : Nat) : n = 0 ∨ ∃ k, n = k + 1 := by
+  cases n with
+  | zero =&gt; left; rfl
+  | succ k =&gt; right; exact ⟨k, rfl⟩
+</code></pre>
+<p><code>Nat</code> has exactly two constructors, <code>Nat.zero</code> and <code>Nat.succ</code>, so
+<code>cases n</code> produces exactly two goals, one per constructor — the tactic-mode
+counterpart of the <code>match n with</code> above, for a type <code>match</code> can split on
+but no connective-specific tactic like <code>rcases</code> was built to name.</p>
+<hr>
+<h3 id="induction"><a class="header" href="#induction"><code>induction</code></a></h3>
+<p>Recall from <a href="./E07_induction.html">Recursors</a> that <code>Nat.rec</code>’s <code>succ</code> case
+receives both the smaller number and “the result already computed for it,
+the induction hypothesis” — and that this second piece is what makes
+recursion genuine recursion rather than a one-step case split. <code>induction</code>
+is <code>cases</code> with that same extra piece added: in the <code>succ</code> branch, you get
+not just the smaller number but also the goal already proved for it.</p>
+<pre><code class="language-lean">example : ∀ n : Nat, 0 + n = n :=
+  fun n =&gt; Nat.rec rfl (fun _ ih =&gt; congrArg Nat.succ ih) n
+
+example : ∀ n : Nat, 0 + n = n := by
+  intro n
+  induction n with
+  | zero =&gt; rfl
+  | succ k ih =&gt; exact congrArg Nat.succ ih
+</code></pre>
+<p><code>0 + n = n</code> needs genuine induction, not just a case split: <code>Nat.add</code> is
+defined by recursion on its <em>second</em> argument, so <code>n + 0 = n</code> is <code>rfl</code>,
+but <code>0 + n = n</code> is not — the <code>zero</code> case is still <code>rfl</code>, but the <code>succ</code>
+case has nothing to go on except <code>ih : 0 + k = k</code>, the exact induction
+hypothesis <code>cases</code> would not have given it.</p>
+<hr>
+<h3 id="equality-rw-and-subst"><a class="header" href="#equality-rw-and-subst">Equality: <code>rw</code> and <code>subst</code></a></h3>
+<p>Recall <code>▸</code> from <code>E17_Sets.lean</code>: for <code>h : a = b</code>, <code>h ▸ e</code> rewrites <code>a</code> to
+<code>b</code> in the type of a term <code>e</code>. <code>rw</code> is its tactic-mode counterpart, acting
+on the <em>goal</em> instead of one term, and <code>subst</code> is a second option for the
+same job — eliminating the variable on one side of <code>h</code> everywhere at once,
+rather than rewriting one occurrence.</p>
+<pre><code class="language-lean">example (n : Nat) (h : n = 5) : n + 1 = 6 := h ▸ rfl
+
+example (n : Nat) (h : n = 5) : n + 1 = 6 := by
+  rw [h]
+
+example (n : Nat) (h : n = 5) : n + 1 = 6 := by
+  subst h
+  rfl
+</code></pre>
+<p><code>rw [h]</code> rewrites <code>n</code> to <code>5</code> in the goal only, leaving <code>5 + 1 = 6</code> — close
+enough to <code>rfl</code> that <code>rw</code> tries and closes it automatically. <code>subst h</code>
+goes further: since <code>h : n = 5</code> names a variable on one side, <code>subst</code>
+removes <code>n</code> from the context entirely, replacing it with <code>5</code> everywhere
+(in every hypothesis, not just the goal) — which is why, with nothing left
+to rewrite <em>in</em>, it needs an explicit <code>rfl</code> of its own afterward.</p>
+<hr>
+<h3 id="refine"><a class="header" href="#refine"><code>refine</code></a></h3>
+<p><code>refine</code> is a term written with holes: give it a proof term with <code>?_</code>
+standing in for the parts you haven’t filled in yet, and each <code>?_</code> becomes
+its own goal, left for the tactics after it to close. It is <code>exact</code> for the
+parts you already have and a new goal for the parts you don’t, in one line.</p>
+<pre><code class="language-lean">example (P Q : Prop) (p : P) (f : P → Q) : P ∧ Q := by
+  refine ⟨p, ?_⟩
+  exact f p
+</code></pre>
+<p>The first half of the pair, <code>p</code>, is already in hand, so it goes straight
+into the term; the second half isn’t, so <code>?_</code> defers it, leaving exactly
+one new goal, <code>Q</code>, for <code>exact f p</code> to close next.</p>
+<hr>
+<h3 id="show-and-change"><a class="header" href="#show-and-change"><code>show</code> (and <code>change</code>)</a></h3>
+<p>Lean always knows a goal’s type up to definitional equality, but the form
+it <em>displays</em> isn’t always the most useful one to read or to act on. <code>show</code>
+restates the goal as any defeq-equal proposition you name, without proving
+anything new — it only works if the two really are the same proposition
+already, exactly the situation <code>Iff.rfl</code> relied on for <code>insert</code> earlier in
+this chapter.</p>
+<pre><code class="language-lean">example (x a : Nat) (s : Set Nat) (h : x = a) : x ∈ insert a s := by
+  show x = a ∨ x ∈ s
+  left
+  exact h
+</code></pre>
+<p>The goal starts as <code>x ∈ insert a s</code> — not obviously an <code>∨</code> — because
+<code>insert a s</code>’s membership predicate is <em>defined</em> to be <code>x = a ∨ x ∈ s</code>.
+<code>show</code> makes that definitional fact visible, so <code>left</code> and <code>exact h</code> can
+act on it the way Section 1 already taught. <code>change</code> is <code>show</code>’s sibling
+for hypotheses rather than the goal: <code>change e at h</code> restates <code>h</code>’s type
+the same way, when <code>h</code> is the one whose displayed form is in the way.</p>
+<p><code>specialize</code> is a smaller convenience in the same spirit: for
+<code>h : ∀ n, P n</code>, <code>specialize h a</code> replaces <code>h</code> in place with <code>h : P a</code>,
+rather than binding a new name to <code>h a</code> the way <code>exact h a</code>/<code>apply h a</code>
+would. Convenient once you know you only need <code>h</code> at that one value from
+here on.</p>
+<hr>
+<h2 id="3-extensionality-principles"><a class="header" href="#3-extensionality-principles">3. Extensionality Principles</a></h2>
 <p>Two things are equal exactly when every observation you can make about them
 agrees. Turning that idea into a proof rule is <em>extensionality</em>, and the
 course has used three instances of it without stopping to name each one in
@@ -442,7 +586,7 @@ pointwise fact <code>funext</code> needs — turned into an equality of <code>Pr
 arbitrary <code>x</code> — the <code>funext</code>+<code>propext</code> step done at once — and <code>constructor</code>
 splits that <code>↔</code> into the two directions <code>Iff.intro</code> needed.</p>
 <hr>
-<h2 id="3-powerful-tactics"><a class="header" href="#3-powerful-tactics">3. Powerful Tactics</a></h2>
+<h2 id="4-powerful-tactics"><a class="header" href="#4-powerful-tactics">4. Powerful Tactics</a></h2>
 <p>The tactics above each stand in for one introduction or elimination rule.
 The ones below are different: each is a small automated reasoning engine —
 a decision procedure or a proof search — that can close a goal no single
